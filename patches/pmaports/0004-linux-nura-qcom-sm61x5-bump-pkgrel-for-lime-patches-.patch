@@ -1,0 +1,26 @@
+From 78fd51f000583c92736bb4294e83c9530f48069a Mon Sep 17 00:00:00 2001
+From: lime-port <lime@local>
+Date: Sun, 22 Nov 2026 12:55:49 +0800
+Subject: [PATCH] linux-nura-qcom-sm61x5: bump pkgrel for lime patches (force
+ rebuild)
+
+---
+ device/testing/linux-nura-qcom-sm61x5/APKBUILD | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/device/testing/linux-nura-qcom-sm61x5/APKBUILD b/device/testing/linux-nura-qcom-sm61x5/APKBUILD
+index fef2e26..4ea49fa 100644
+--- a/device/testing/linux-nura-qcom-sm61x5/APKBUILD
++++ b/device/testing/linux-nura-qcom-sm61x5/APKBUILD
+@@ -3,7 +3,7 @@ maintainer="Barnabas Czeman <barnabas.czeman@postmarketos.org>"
+ _flavor="nura-qcom-sm61x5"
+ pkgname=linux-$_flavor
+ pkgver=7.2.3
+-pkgrel=0
++pkgrel=1
+ pkgdesc="Close to mainline linux kernel for Qualcomm Snapdragon SM61x5"
+ arch="aarch64"
+ _carch="arm64"
+-- 
+2.56.1
+

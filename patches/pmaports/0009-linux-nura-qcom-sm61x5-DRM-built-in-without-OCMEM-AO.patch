@@ -1,0 +1,56 @@
+From 48df59f9c9c9c2ee5b105bcc48a552945b47a199 Mon Sep 17 00:00:00 2001
+From: lime-port <lime@local>
+Date: Sun, 22 Nov 2026 14:40:01 +0800
+Subject: [PATCH] linux-nura-qcom-sm61x5: DRM built-in without OCMEM/AOSS-QMP
+ (avoid early boot hang)
+
+---
+ device/testing/linux-nura-qcom-sm61x5/APKBUILD                | 4 ++--
+ .../linux-nura-qcom-sm61x5/config-nura-qcom-sm61x5.aarch64    | 4 ++--
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/device/testing/linux-nura-qcom-sm61x5/APKBUILD b/device/testing/linux-nura-qcom-sm61x5/APKBUILD
+index eec0298..b0b7161 100644
+--- a/device/testing/linux-nura-qcom-sm61x5/APKBUILD
++++ b/device/testing/linux-nura-qcom-sm61x5/APKBUILD
+@@ -3,7 +3,7 @@ maintainer="Barnabas Czeman <barnabas.czeman@postmarketos.org>"
+ _flavor="nura-qcom-sm61x5"
+ pkgname=linux-$_flavor
+ pkgver=7.2.3
+-pkgrel=2
++pkgrel=3
+ pkgdesc="Close to mainline linux kernel for Qualcomm Snapdragon SM61x5"
+ arch="aarch64"
+ _carch="arm64"
+@@ -73,7 +73,7 @@ package() {
+ }
+ sha512sums="
+ 2a6393212c413cf3812c2293d074fc9b7f82dec01c740251fe390b0633484b247e95e886493cbec77e6ef9741aebe0a4134c2218672424b332ae119c22566f23  linux-nura-qcom-sm61x5-v7.2.3-r0.tar.gz
+-9f3d4b2fdc95c8fe62170c88840f87dabba6723e650340d8cea27a55fb4947c9a39d5eee979b7381d125e85e91af07b4d505393567691bdef26a9eaad68586da  config-nura-qcom-sm61x5.aarch64
++175d2ba7370356143d2c7817bd124de2e645544b2c62eee77658cba1c1364a574f577857b37dcb1c9529942b3ca629722b7fe38572e4779764a3f4d74ef46d9f  config-nura-qcom-sm61x5.aarch64
+ 700e0e59159b921ec98628ca72b6f4fb463a05713f250d501ccc1505b67df26bbe1dd8b28ee4bb6637a183052cdc29d37653c8566d2ebb5e2bc8daeefc309d8f  0001-arm64-dts-qcom-xiaomi-lime.patch
+ dae93e87d831227ab72c291bd9e7f79c5e082b3478edf50f3c3e1c3244bdf3d0155a27f0e539eea628e193a2e833d07cb4e1794e7253d1591a1114e7b1377ff5  0002-drm-panel-add-xiaomi-lime-panels.patch
+ d0f56706c0acd388b0b3245fb7ac2f3f977fa3917709a3e039de9fd94164eca6ad4a12edeea67d49e620d809de11451c2b0f96ec50b01f1544abeb44ededda95  0003-leds-qcom-lpg-add-pm6125.patch
+diff --git a/device/testing/linux-nura-qcom-sm61x5/config-nura-qcom-sm61x5.aarch64 b/device/testing/linux-nura-qcom-sm61x5/config-nura-qcom-sm61x5.aarch64
+index 3b7bd1f..8db0aca 100644
+--- a/device/testing/linux-nura-qcom-sm61x5/config-nura-qcom-sm61x5.aarch64
++++ b/device/testing/linux-nura-qcom-sm61x5/config-nura-qcom-sm61x5.aarch64
+@@ -6034,13 +6034,13 @@ CONFIG_SOUNDWIRE_QCOM=m
+ #
+ # Qualcomm SoC drivers
+ #
+-CONFIG_QCOM_AOSS_QMP=y
++# CONFIG_QCOM_AOSS_QMP is not set
+ CONFIG_QCOM_COMMAND_DB=y
+ CONFIG_QCOM_GENI_SE=y
+ CONFIG_QCOM_GSBI=m
+ CONFIG_QCOM_LLCC=y
+ CONFIG_QCOM_MDT_LOADER=y
+-CONFIG_QCOM_OCMEM=y
++# CONFIG_QCOM_OCMEM is not set
+ CONFIG_QCOM_PD_MAPPER=m
+ CONFIG_QCOM_PDR_HELPERS=m
+ CONFIG_QCOM_PDR_MSG=m
+-- 
+2.56.1
+

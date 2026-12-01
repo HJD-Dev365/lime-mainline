@@ -1,0 +1,27 @@
+From 5c564d109d0f007ba08c5ef11cf65793ee13f4d3 Mon Sep 17 00:00:00 2001
+From: lime-port <lime@local>
+Date: Sun, 22 Nov 2026 12:46:45 +0800
+Subject: [PATCH] device-xiaomi-lime: build cross-native (no aarch64 emulation
+ needed)
+
+---
+ device/testing/device-xiaomi-lime/APKBUILD | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/device/testing/device-xiaomi-lime/APKBUILD b/device/testing/device-xiaomi-lime/APKBUILD
+index 229f1aa..b829f81 100644
+--- a/device/testing/device-xiaomi-lime/APKBUILD
++++ b/device/testing/device-xiaomi-lime/APKBUILD
+@@ -10,7 +10,8 @@ pkgrel=0
+ url="https://nura.eco"
+ license="MIT"
+ arch="aarch64"
+-options="!check !archcheck"
++options="!check !archcheck
++	pmb:cross-native"
+ depends="
+ 	firmware-qcom-adreno-a630-sqe
+ 	firmware-xiaomi-lime
+-- 
+2.56.1
+

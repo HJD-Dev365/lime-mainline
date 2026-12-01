@@ -1,0 +1,27 @@
+From 88df419f79367aeb8f209f53ed7b02600de18f59 Mon Sep 17 00:00:00 2001
+From: lime-port <lime@local>
+Date: Sun, 22 Nov 2026 13:27:03 +0800
+Subject: [PATCH] linux-nura-qcom-sm61x5: restore valid sha512sums
+
+---
+ device/testing/linux-nura-qcom-sm61x5/APKBUILD | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/device/testing/linux-nura-qcom-sm61x5/APKBUILD b/device/testing/linux-nura-qcom-sm61x5/APKBUILD
+index 6c79820..0148b14 100644
+--- a/device/testing/linux-nura-qcom-sm61x5/APKBUILD
++++ b/device/testing/linux-nura-qcom-sm61x5/APKBUILD
+@@ -74,7 +74,7 @@ package() {
+ sha512sums="
+ 2a6393212c413cf3812c2293d074fc9b7f82dec01c740251fe390b0633484b247e95e886493cbec77e6ef9741aebe0a4134c2218672424b332ae119c22566f23  linux-nura-qcom-sm61x5-v7.2.3-r0.tar.gz
+ f3f0d40513e6fa25585a7859a6b6d4f47a79747eee279c4fd02ee44753121627f0f7a455ce51eb44e045e679e8a49cd7d124fee77f592348f62643fe26e555fd  config-nura-qcom-sm61x5.aarch64
+-	0001-arm64-dts-qcom-xiaomi-lime.patch
+-	0002-drm-panel-add-xiaomi-lime-panels.patch
+-	0003-leds-qcom-lpg-add-pm6125.patch
++700e0e59159b921ec98628ca72b6f4fb463a05713f250d501ccc1505b67df26bbe1dd8b28ee4bb6637a183052cdc29d37653c8566d2ebb5e2bc8daeefc309d8f  0001-arm64-dts-qcom-xiaomi-lime.patch
++dae93e87d831227ab72c291bd9e7f79c5e082b3478edf50f3c3e1c3244bdf3d0155a27f0e539eea628e193a2e833d07cb4e1794e7253d1591a1114e7b1377ff5  0002-drm-panel-add-xiaomi-lime-panels.patch
++d0f56706c0acd388b0b3245fb7ac2f3f977fa3917709a3e039de9fd94164eca6ad4a12edeea67d49e620d809de11451c2b0f96ec50b01f1544abeb44ededda95  0003-leds-qcom-lpg-add-pm6125.patch
+ "
+-- 
+2.56.1
+

@@ -1,0 +1,1 @@
+savedcmd_bitbang-probe.ko := ld.lld -r -EL  -maarch64elf -z norelro -z noexecstack --build-id=sha1  -T /root/dsh/lime-port/build-ko/scripts/module.lds -o bitbang-probe.ko bitbang-probe.o bitbang-probe.mod.o .module-common.o

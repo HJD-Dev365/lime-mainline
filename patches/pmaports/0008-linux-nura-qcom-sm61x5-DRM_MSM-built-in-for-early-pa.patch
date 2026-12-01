@@ -1,0 +1,114 @@
+From af2afa68b3efaeb7ea716be03cdfdeb10ad47030 Mon Sep 17 00:00:00 2001
+From: lime-port <lime@local>
+Date: Sun, 22 Nov 2026 14:18:46 +0800
+Subject: [PATCH] linux-nura-qcom-sm61x5: DRM_MSM built-in for early panel init
+ (fixes -110 timeout)
+
+---
+ .../testing/linux-nura-qcom-sm61x5/APKBUILD   |  4 ++--
+ .../config-nura-qcom-sm61x5.aarch64           | 23 +++++++++----------
+ 2 files changed, 13 insertions(+), 14 deletions(-)
+
+diff --git a/device/testing/linux-nura-qcom-sm61x5/APKBUILD b/device/testing/linux-nura-qcom-sm61x5/APKBUILD
+index 0148b14..eec0298 100644
+--- a/device/testing/linux-nura-qcom-sm61x5/APKBUILD
++++ b/device/testing/linux-nura-qcom-sm61x5/APKBUILD
+@@ -3,7 +3,7 @@ maintainer="Barnabas Czeman <barnabas.czeman@postmarketos.org>"
+ _flavor="nura-qcom-sm61x5"
+ pkgname=linux-$_flavor
+ pkgver=7.2.3
+-pkgrel=1
++pkgrel=2
+ pkgdesc="Close to mainline linux kernel for Qualcomm Snapdragon SM61x5"
+ arch="aarch64"
+ _carch="arm64"
+@@ -73,7 +73,7 @@ package() {
+ }
+ sha512sums="
+ 2a6393212c413cf3812c2293d074fc9b7f82dec01c740251fe390b0633484b247e95e886493cbec77e6ef9741aebe0a4134c2218672424b332ae119c22566f23  linux-nura-qcom-sm61x5-v7.2.3-r0.tar.gz
+-f3f0d40513e6fa25585a7859a6b6d4f47a79747eee279c4fd02ee44753121627f0f7a455ce51eb44e045e679e8a49cd7d124fee77f592348f62643fe26e555fd  config-nura-qcom-sm61x5.aarch64
++9f3d4b2fdc95c8fe62170c88840f87dabba6723e650340d8cea27a55fb4947c9a39d5eee979b7381d125e85e91af07b4d505393567691bdef26a9eaad68586da  config-nura-qcom-sm61x5.aarch64
+ 700e0e59159b921ec98628ca72b6f4fb463a05713f250d501ccc1505b67df26bbe1dd8b28ee4bb6637a183052cdc29d37653c8566d2ebb5e2bc8daeefc309d8f  0001-arm64-dts-qcom-xiaomi-lime.patch
+ dae93e87d831227ab72c291bd9e7f79c5e082b3478edf50f3c3e1c3244bdf3d0155a27f0e539eea628e193a2e833d07cb4e1794e7253d1591a1114e7b1377ff5  0002-drm-panel-add-xiaomi-lime-panels.patch
+ d0f56706c0acd388b0b3245fb7ac2f3f977fa3917709a3e039de9fd94164eca6ad4a12edeea67d49e620d809de11451c2b0f96ec50b01f1544abeb44ededda95  0003-leds-qcom-lpg-add-pm6125.patch
+diff --git a/device/testing/linux-nura-qcom-sm61x5/config-nura-qcom-sm61x5.aarch64 b/device/testing/linux-nura-qcom-sm61x5/config-nura-qcom-sm61x5.aarch64
+index 4b10212..3b7bd1f 100644
+--- a/device/testing/linux-nura-qcom-sm61x5/config-nura-qcom-sm61x5.aarch64
++++ b/device/testing/linux-nura-qcom-sm61x5/config-nura-qcom-sm61x5.aarch64
+@@ -3588,12 +3588,11 @@ CONFIG_IR_SPI=m
+ # CONFIG_RC_ATI_REMOTE is not set
+ # CONFIG_RC_LOOPBACK is not set
+ # CONFIG_RC_XBOX_DVD is not set
+-CONFIG_CEC_CORE=m
++CONFIG_CEC_CORE=y
+ 
+ #
+ # CEC support
+ #
+-# CONFIG_MEDIA_CEC_RC is not set
+ # CONFIG_MEDIA_CEC_SUPPORT is not set
+ # end of CEC support
+ 
+@@ -3959,8 +3958,8 @@ CONFIG_DRM_CLIENT_DEFAULT="fbdev"
+ # end of Supported DRM clients
+ 
+ # CONFIG_DRM_LOAD_EDID_FIRMWARE is not set
+-CONFIG_DRM_DISPLAY_DP_AUX_BUS=m
+-CONFIG_DRM_DISPLAY_HELPER=m
++CONFIG_DRM_DISPLAY_DP_AUX_BUS=y
++CONFIG_DRM_DISPLAY_HELPER=y
+ CONFIG_DRM_BRIDGE_CONNECTOR=y
+ # CONFIG_DRM_DISPLAY_DP_AUX_CEC is not set
+ # CONFIG_DRM_DISPLAY_DP_AUX_CHARDEV is not set
+@@ -3970,10 +3969,10 @@ CONFIG_DRM_DISPLAY_HDMI_AUDIO_HELPER=y
+ CONFIG_DRM_DISPLAY_HDMI_CEC_HELPER=y
+ CONFIG_DRM_DISPLAY_HDMI_HELPER=y
+ CONFIG_DRM_DISPLAY_HDMI_STATE_HELPER=y
+-CONFIG_DRM_EXEC=m
+-CONFIG_DRM_GPUVM=m
++CONFIG_DRM_EXEC=y
++CONFIG_DRM_GPUVM=y
+ CONFIG_DRM_GEM_SHMEM_HELPER=y
+-CONFIG_DRM_SCHED=m
++CONFIG_DRM_SCHED=y
+ 
+ #
+ # ARM devices
+@@ -4042,7 +4041,7 @@ CONFIG_DRM_GUD=m
+ # CONFIG_DRM_POWERVR is not set
+ # CONFIG_DRM_LIMA is not set
+ # CONFIG_DRM_LOGICVC is not set
+-CONFIG_DRM_MSM=m
++CONFIG_DRM_MSM=y
+ CONFIG_DRM_MSM_GPU_STATE=y
+ CONFIG_DRM_MSM_KMS=y
+ CONFIG_DRM_MSM_KMS_FBDEV=y
+@@ -6035,13 +6034,13 @@ CONFIG_SOUNDWIRE_QCOM=m
+ #
+ # Qualcomm SoC drivers
+ #
+-CONFIG_QCOM_AOSS_QMP=m
++CONFIG_QCOM_AOSS_QMP=y
+ CONFIG_QCOM_COMMAND_DB=y
+ CONFIG_QCOM_GENI_SE=y
+ CONFIG_QCOM_GSBI=m
+ CONFIG_QCOM_LLCC=y
+-CONFIG_QCOM_MDT_LOADER=m
+-CONFIG_QCOM_OCMEM=m
++CONFIG_QCOM_MDT_LOADER=y
++CONFIG_QCOM_OCMEM=y
+ CONFIG_QCOM_PD_MAPPER=m
+ CONFIG_QCOM_PDR_HELPERS=m
+ CONFIG_QCOM_PDR_MSG=m
+@@ -6066,7 +6065,7 @@ CONFIG_QCOM_ICC_BWMON=m
+ # CONFIG_QCOM_PBS is not set
+ # end of Qualcomm SoC drivers
+ 
+-CONFIG_QCOM_UBWC_CONFIG=m
++CONFIG_QCOM_UBWC_CONFIG=y
+ # CONFIG_SOC_TI is not set
+ 
+ #
+-- 
+2.56.1
+

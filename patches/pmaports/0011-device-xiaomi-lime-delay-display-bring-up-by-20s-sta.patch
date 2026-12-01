@@ -1,0 +1,37 @@
+From 4f25bd81e42d18bb61cb805ed0e4851b02e15872 Mon Sep 17 00:00:00 2001
+From: lime-port <lime@local>
+Date: Sun, 22 Nov 2026 15:57:31 +0800
+Subject: [PATCH] device-xiaomi-lime: delay display bring-up by 20s (stable in
+ testing)
+
+---
+ device/testing/device-xiaomi-lime/APKBUILD      | 2 +-
+ device/testing/device-xiaomi-lime/display.start | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/device/testing/device-xiaomi-lime/APKBUILD b/device/testing/device-xiaomi-lime/APKBUILD
+index 0a0e975..adb3429 100644
+--- a/device/testing/device-xiaomi-lime/APKBUILD
++++ b/device/testing/device-xiaomi-lime/APKBUILD
+@@ -52,5 +52,5 @@ sha512sums="
+ f1e493e15890097fba77628a2f953e2ebd3c444150f556c0bb6f94186dffe06ccd8cb1712b782793d10f8af06db8990bf2d1528a3876a6d66a5ac20d969ed106  deviceinfo
+ 8e1897cfdeb75b260bc8c9a23144ad1926468893f98ff93367a1cde03e2507bbc6fbfb6e8490502060ee0a4071ed658867ff667928c076a3a3fe33b990a42b74  30-gpu-firmware.files
+ 96656bb5300fdd306d0bc065cf5aff19cf5669257524152f0392d3ca5f9046cfbf90681eb01f212fc61784f33ba9dbda3db2f50c70d73038eb7cff6eb1c119e4  blacklist-display.conf
+-420e0508ccce7b05f075fdb02fdbc3e5fea7c9271cdb7dce346d7647bf6709a2d85c186effa029942ff5ddb6a0b58ff71edd079e13065e213f8c0a1cbd3da320  display.start
++6f4e8ef05524e0d30b3439b83d1a0306bccbd996bc8f85c6f49eb7941be316948fb02f709447f9aafecf68f62797bcf426a610b5ccb022a01008ff2ece97a20c  display.start
+ "
+diff --git a/device/testing/device-xiaomi-lime/display.start b/device/testing/device-xiaomi-lime/display.start
+index 05517a1..acdbe7f 100644
+--- a/device/testing/device-xiaomi-lime/display.start
++++ b/device/testing/device-xiaomi-lime/display.start
+@@ -2,6 +2,6 @@
+ # Bring up the display after boot instead of during udev coldplug.
+ # Loading msm earlier makes the DSI command DMA time out (-110) and leaves
+ # the panel uninitialized.  See blacklist-display.conf in this package.
+-sleep 8
++sleep 20
+ modprobe panel-xiaomi-lime-nt36672d-xinli 2>/dev/null
+ modprobe msm 2>/dev/null
+-- 
+2.56.1
+
