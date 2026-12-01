@@ -11,4 +11,4 @@ The device now boots Nura with the following functionality:
 UART: the two test pads (T = MSM_UART_TX, R = MSM_UART_RX) were confirmed; 115200 8N1.
 Connect T to the adapter RX (1.8 V logic, use a divider for the adapter TX if needed).
 
-More details and patches: <LINK TO REPO>
+More details and patches: https://github.com/HJD-Dev365/lime-mainline

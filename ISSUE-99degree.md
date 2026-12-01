@@ -55,6 +55,6 @@ missing.
    firmware to this IC, that would settle it immediately.
 
 Full evidence, raw hex dumps, schema of our probe module and the porting notes:
-<LINK TO REPO>
+https://github.com/HJD-Dev365/lime-mainline
 
 Thanks!

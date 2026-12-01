@@ -14,12 +14,12 @@
    git push -u origin main
    ```
    如果配置了 SSH key，可换成 `git@github.com:<用户名>/lime-mainline.git`。
-3. 仓库地址填进 ISSUE/WIKI/MR 模板里的 `<LINK TO REPO>`。
+3. 仓库地址填进 ISSUE/WIKI/MR 模板里的 `https://github.com/HJD-Dev365/lime-mainline`。
 
 ## 2. 给 99degree/linux 提 issue（触摸大佬，最重要）
 1. 打开 https://github.com/99degree/linux/issues/new
 2. 标题用：`NT36672A (host-download, hw_crc=1) — firmware download fails on Xiaomi lime (SM6115)`
-3. 正文粘贴 `ISSUE-99degree.md`，把 `<LINK TO REPO>` 换成你的仓库地址。
+3. 正文粘贴 `ISSUE-99degree.md`，把 `https://github.com/HJD-Dev365/lime-mainline` 换成你的仓库地址。
 4. 提完后把 issue 链接发我，我可以根据回复继续分析。
 
 ## 3. Nura pmaports MR（等 Nura GitLab 账号注册好）
