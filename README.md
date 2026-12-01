@@ -1,0 +1,86 @@
+# Xiaomi Redmi 9T / Redmi Note 9 4G (lime, SM6115) — mainline Linux / postmarketOS (Nura) port
+
+Work-in-progress mainline Linux port for the Xiaomi Redmi 9T / Redmi Note 9 4G
+(`lime`, Qualcomm SM6115 / Snapdragon 662), developed on postmarketOS/Nura with a
+mainline Linux 7.2.3 kernel.
+
+## Current status (November 2026, tested on real hardware)
+
+| Feature | Status | Notes |
+|---|---|---|
+| Boot postmarketOS/Nura | ✅ | openrc, UFS, USB CDC-NCM networking + SSH |
+| Display | ✅ | NT36672D Xinli v2 panel + PM6125 LPG backlight; panel + `msm` are loaded 20 s after boot to avoid a DSI command-DMA timeout |
+| Touch (Novatek NT36672A, SPI) | 🔧 | Driver ported from scratch: probe succeeds, chip identified (TI=036672), input device registered. Firmware download (host-download part) is the remaining blocker — see `docs/touch-spi-debug-report.md` |
+| WiFi (WCN3990) | 🔧 | Found and fixed missing/incorrect regulator setup for the WLAN rails (L8/L16/L17/L23). QMI WLFW service still does not appear; needs further work |
+| Battery / charging, audio, camera | ❌ | Not started |
+| Stock partition backup | ✅ | boot/dtbo/persist/modemst/fsg/vbmeta dumped with sha512 before any flashing |
+
+## Repository contents
+
+```
+kernel-source/            final kernel sources written for this device
+  sm6115-xiaomi-lime.dts     device tree (panel, backlight, USB, touch, WiFi rails)
+  panel-xiaomi-lime-nt36672d-xinli.c   NT36672D Xinli panel driver
+  touch-driver/              Novatek NT36672A SPI driver (work in progress)
+patches/pmaports/         12 pmaports commits (device package, kernel package, configs)
+patches/kernel/           kernel patches (DTS, panel drivers, PM6125 LPG backlight)
+docs/                     technical reports and status logs
+  touch-spi-debug-report.md  the Novatek SPI puzzle, with raw evidence
+  touch-port-status.md       touch driver porting notes (~1300 lines)
+  status-log.md              running status log
+tools/                    helper scripts (boot image builder, touch module build)
+debug-tools/              GPIO bit-bang SPI probe + UART pinout images
+```
+
+## Reproducing the build
+
+1. Use the Nura pmaports fork (`https://gitlab.nura.eco/nura/pmaports`).
+2. Apply `patches/pmaports/*.patch` on top of `main` (`git am`), or just fetch the
+   branch referenced in the commit messages.
+3. Build a device image with pmbootstrap (cross-native, no aarch64 emulation needed):
+   ```
+   pmbootstrap init   # device: xiaomi-lime
+   pmbootstrap build linux-nura-qcom-sm61x5
+   pmbootstrap build device-xiaomi-lime
+   pmbootstrap install
+   ```
+4. Flash: `fastboot erase dtbo` is **mandatory** (the mainline DTB has no
+   `__symbols__`, so ABL's overlay aborts and the device returns to fastboot after
+   ~5 s), then flash `boot` and the rootfs to `userdata`.
+
+## The one unsolved problem: Novatek NT36672A host-download firmware
+
+The touch controller identifies itself correctly and the driver registers an input
+device, but the on-chip firmware download fails. Summary of what was established
+(full details and hex dumps in `docs/touch-spi-debug-report.md`):
+
+- Trim/ID read at `0x1F64E` works reliably: `0a 00 00 72 66 03`.
+- All other xdata accesses (SRAM, registers, event page) are unreliable: they return
+  `0xFF` on a fresh boot and non-repeatable "sliding window" data after any write.
+- Register write/read pairs never read back the written value.
+- A software GPIO bit-bang SPI master (see `debug-tools/bitbang-probe`) reproduces the
+  trim ID with the exact same framing, and shows the *same* failure pattern as the
+  GENI controller — so the Linux SPI controller is **not** the problem.
+- Bus pinout confirmed: SCLK=GPIO71, MOSI=GPIO7, MISO=GPIO6, CS0=GPIO80.
+- Vendor-style init (ENG_RST, reset release, SWRST_N8=0x69, SPI_RD_FAST=0) does not
+  change behaviour.
+
+We would very much appreciate any hints about the bootloader/download handshake of
+host-download NT36672A parts, or a logic-analyser capture of the stock Android kernel
+talking to this IC during its firmware download.
+
+## Credits
+
+- Device wiki, UART pinout and firmware packaging: **Heit0r**
+  (https://wiki.nura.eco/wiki/Xiaomi_Redmi_9T_(xiaomi-lime))
+- Novatek nt36xxx mainline driver: **George Chan / 99degree**
+  (https://github.com/99degree/linux/tree/nt36xxx)
+- Vendor reference sources: Xiaomi `lime-q-oss` kernel
+  (https://github.com/MiCode/Xiaomi_Kernel_OpenSource/tree/lime-q-oss)
+- Everything else in this repository was written/collected during this port.
+
+## License
+
+Kernel sources and patches are GPL-2.0 (or the license of the file they modify).
+Proprietary firmware blobs (e.g. the touch firmware from the stock vendor
+partition) are **not** included in this repository.
