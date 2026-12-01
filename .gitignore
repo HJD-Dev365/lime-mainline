@@ -1,0 +1,3 @@
+# release binaries are uploaded as GitHub release assets, not committed
+release/*.img
+release/*.img.xz
