@@ -15,6 +15,20 @@ mainline Linux 7.2.3 kernel.
 | Battery / charging, audio, camera | ❌ | Not started |
 | Stock partition backup | ✅ | boot/dtbo/persist/modemst/fsg/vbmeta dumped with sha512 before any flashing |
 
+## Prebuilt images (v0.1)
+
+Flashable test images are published in the
+[**v0.1 release**](https://github.com/HJD-Dev365/lime-mainline/releases/tag/v0.1):
+
+- `lime-boot-v0.1.img` — boot image (mainline kernel + DTB)
+- `lime-rootfs-v0.1.img.xz` — compressed root filesystem (~0.9 GiB uncompressed)
+- `FLASH-GUIDE-v0.1.md` — full instructions (read it first)
+- `flash-lime.sh` — helper script
+
+Short version: unlock bootloader, `fastboot erase dtbo`, `fastboot flash boot ...`,
+`fastboot flash userdata ...`, reboot. Screen appears after ~20 s; SSH is
+`user@172.16.42.1` (password `147147`).
+
 ## Repository contents
 
 ```
