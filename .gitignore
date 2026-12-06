@@ -2,3 +2,4 @@
 release/*.img
 release/*.img.xz
 release/*.tar.gz
+*.img.xz
