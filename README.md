@@ -4,6 +4,12 @@ Work-in-progress mainline Linux port for the Xiaomi Redmi 9T / Redmi Note 9 4G
 (`lime`, Qualcomm SM6115 / Snapdragon 662), developed on postmarketOS/Nura with a
 mainline Linux 7.2.3 kernel.
 
+> **✅ Tested on real hardware (2026-12-01):** the v0.1 images were flashed to a
+> Redmi 9T and booted successfully — display, USB networking and SSH work; touch
+> probes but firmware download still fails (see issue below).
+
+![boot console](screenshots/release-v0.1.png)
+
 ## Current status (November 2026, tested on real hardware)
 
 | Feature | Status | Notes |
