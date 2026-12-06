@@ -1,2 +1,4 @@
 12ab295417551c4d111d1a9b437dd0c916993c10836b2417f60dd83dd2b99f5d  lime-boot-v0.1.img
+71d896353c9ccf8a1aa052f3f2a74ce819967e55daf057b9aa7f876f3e1bef7e  lime-boot-v0.1-splash.img
 b09fdc7c3e08a1cadf19e2de5f72dd4bbcd8cca773dce1576c62fdee5c3d3a0e  lime-rootfs-v0.3-touch.img.xz
+7e65001f3eed2df6396d0e07c4eddab64ee82214658925beaa78da8df85ce519  device-files.tar.gz
