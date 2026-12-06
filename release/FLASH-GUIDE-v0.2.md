@@ -5,6 +5,17 @@ Images (this release):
 - `lime-rootfs-v0.3-touch.img.xz` — root filesystem **with working touch**
   (Novatek NT36672A: full-duplex SPI writes + vendor-style event reads)
 
+## If a big file is split
+
+The rootfs (and possibly the splash boot image) may be published as 20 MB
+parts because the upload link stalls on single large files. Reassemble with:
+
+```bash
+cat lime-rootfs-v0.3-touch.img.xz.part* > lime-rootfs-v0.3-touch.img.xz
+```
+
+See [REASSEMBLE-v0.2.md](REASSEMBLE-v0.2.md) for checksums and details.
+
 ## Requirements
 - Unlocked bootloader
 - `fastboot` / `adb` on the host

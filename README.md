@@ -46,7 +46,7 @@ Flashable images are published in the
 |---|---|
 | `lime-boot-v0.1.img` | boot image (mainline kernel + DTB, display fixes) |
 | `lime-boot-v0.1-splash.img` | same boot image with the plymouth boot animation enabled |
-| `lime-rootfs-v0.3-touch.img.xz` | postmarketOS root filesystem (console + working touch) |
+| `lime-rootfs-v0.3-touch.img.xz` (\*.part00..10 if split) | postmarketOS root filesystem (console + working touch) — see [REASSEMBLE-v0.2.md](release/REASSEMBLE-v0.2.md) if split |
 | `device-files.tar.gz` | configs/scripts/module that add Phosh, battery, About page and Wi-Fi dialogs on top of the rootfs |
 | `FLASH-GUIDE-v0.2.md` / `CHANGELOG-v0.2.md` / `SHA256SUMS-v0.2.txt` | instructions, release notes, checksums |
 
