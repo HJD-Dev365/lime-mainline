@@ -153,3 +153,56 @@ handshake, or a different write-command encoding for the host-download variant.
 **Next step that would settle it**: a logic-analyser capture (8-channel, 24 MHz is enough) of the
 stock Android kernel talking to this IC during its firmware download. That shows the exact
 bootloader-entry writes and write framing; with that, the bit-bang master can reproduce them.
+
+---
+
+## UPDATE 2026-12-06 — RESOLVED ✅
+
+The NT36672A touchscreen is now working on mainline. Two independent root
+causes were found and fixed:
+
+### 1. GENI SPI silently drops tx-only transfers
+
+On this SoC (SM6115) the Qualcomm GENI SPI controller silently discards
+transmit-only transfers, so every vendor-style write (page select, SWRST_N8,
+ENG_RST, firmware SRAM writes) had **no effect**. Reads are full-duplex
+(tx+rx in one spi_message) and worked — which is exactly why the trim ID
+could be read while every register/event-buffer read looked random and the
+firmware download always ended with `RESET_COMPLETE` never reached (-16).
+
+Verified with an SPI loopback test (`SPI_LOOP`): loopback reads return exactly
+the transmitted bytes, proving the controller framing is otherwise correct.
+
+**Fix:** perform all writes as full-duplex transfers (attach an rx buffer to
+the same spi_message): new module parameters `write_mode=3` (combined page
+select + data, full-duplex) and `page_fd=1` (page select itself full-duplex).
+
+### 2. Re-issuing the xdata page select inside the IRQ handler corrupts the event stream
+
+The vendor IRQ handler reads the event buffer **without** re-selecting the
+xdata page (the page is set once during init and left alone). Our driver was
+sending the `FF hi mid` page-select command before every event-buffer read,
+which corrupted the stream: status bytes looked random and x/y stayed at
+175/175 even while touching.
+
+**Fix:** `event_skip_page=1` (now the default) — read the event buffer without
+a per-IRQ page select.
+
+### Verification
+
+- Firmware download: `fw reset state INIT reached` / `firmware download OK`
+- Input device `nt36xxx_spi_0` registered, IRQ 164 count grows with touches
+- Coordinates match the screen: top-left ≈ (78, 90), top-right ≈ (967, 102)
+- Multi-touch slots / pressure / touch-major data present
+- Auto-load at boot works: `/etc/local.d/touch.start` (waits for spi0.0,
+  sleeps 20 s, `modprobe novatek_nt36xxx_spi`), module built as v21.
+
+Working module parameters:
+```
+options novatek_nt36xxx_spi trim_addr_new=0x1F64E read_skew=2 read_mode=1 \
+    write_mode=3 page_fd=1 event_skip_page=1 selftest=0
+```
+
+Note: the kernel VT console blanking disables the panel (and, via the
+panel-follower, the touch IRQ), so `/etc/local.d/display.start` now runs
+`printf "\033[9;0]" > /dev/tty0` to keep the panel on.

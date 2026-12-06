@@ -10,7 +10,7 @@ mainline Linux 7.2.3 kernel.
 |---|---|---|
 | Boot postmarketOS/Nura | ✅ | openrc, UFS, USB CDC-NCM networking + SSH |
 | Display | ✅ | NT36672D Xinli v2 panel + PM6125 LPG backlight; panel + `msm` are loaded 20 s after boot to avoid a DSI command-DMA timeout |
-| Touch (Novatek NT36672A, SPI) | 🔧 | Driver ported from scratch: probe succeeds, chip identified (TI=036672), input device registered. Firmware download (host-download part) is the remaining blocker — see `docs/touch-spi-debug-report.md` |
+| Touch (Novatek NT36672A, SPI) | ✅ | **Working** (2026-12-06): two root causes found — (1) qcom GENI SPI silently drops tx-only transfers, so all writes must be full-duplex (`write_mode=3 page_fd=1`); (2) re-issuing the xdata page select in the IRQ handler corrupts the event stream (`event_skip_page=1`). Coordinates verified against screen corners; see `docs/touch-spi-debug-report.md` |
 | WiFi (WCN3990) | 🔧 | Found and fixed missing/incorrect regulator setup for the WLAN rails (L8/L16/L17/L23). QMI WLFW service still does not appear; needs further work |
 | Battery / charging, audio, camera | ❌ | Not started |
 | Stock partition backup | ✅ | boot/dtbo/persist/modemst/fsg/vbmeta dumped with sha512 before any flashing |
