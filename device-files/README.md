@@ -10,6 +10,9 @@ rootfs:
 - **About page** (processor name from a display-only /proc/cpuinfo overlay)
 - **Blank-screen / touch keep-alive** (console blanking disabled, touch loaded
   after the panel is up)
+- **Browser fixes**: WebKitGTK's bwrap sandbox fails on this kernel
+  (`Can't mount proc on /proc`), so `run-phosh.sh` disables it for the session;
+  time-sync makes HTTPS work after every boot (the RTC resets to 1970)
 
 ## Usage
 
@@ -32,6 +35,7 @@ About (or the "关于本机" icon) shows full device information.
 | `etc/local.d/display.start` | load panel+msm late (avoids DSI command DMA timeout), keep panel awake |
 | `etc/local.d/touch.start` | load the NT36672A touch driver after the panel |
 | `etc/local.d/cpuinfo.start` | bind-mount `/etc/cpuinfo.models` over `/proc/cpuinfo` for the About page |
+| `etc/local.d/time-sync.start` | set the clock from HTTP Date headers after boot (no RTC) so HTTPS/TLS works |
 | `etc/init.d/greetd` | greetd OpenRC service (does not block `local` boot scripts) |
 | `etc/phrog/greetd-config.toml` | autologin session: run `run-phosh.sh` as the user |
 | `usr/local/bin/run-phosh.sh` | wait for the msm DRM card, then start Phosh |

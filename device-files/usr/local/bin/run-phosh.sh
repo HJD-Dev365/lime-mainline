@@ -8,6 +8,12 @@
 exec >/tmp/phosh-session.log 2>&1
 echo "=== date: $(date) ==="
 
+# WebKitGTK's bubblewrap sandbox fails on this kernel ("Can't mount proc on
+# /proc: Operation not permitted"), which makes Epiphany abort at startup.
+# Disable the sandbox for this hobby port so the browser works.
+export WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1
+export WEBKIT_FORCE_SANDBOX=0
+
 MSM_CARD=""
 i=0
 while [ "$i" -lt 150 ]; do

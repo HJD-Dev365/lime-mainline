@@ -94,6 +94,20 @@ Known issue: before msm initializes (~45 s), the display is driven by
 the animation only appears in the last phase. Removing the white gap requires
 disabling simpledrm / showing the splash only once msm is up (future work).
 
+## Browser (Epiphany) and time sync
+
+Two things are needed for the browser to work after a fresh boot:
+
+1. **Correct system time.** The device has no battery-backed RTC; the clock
+   resets to 1970 on every boot, so all HTTPS/TLS connections fail.
+   `etc/local.d/time-sync.start` sets the clock from HTTP `Date` headers (with
+   an NTP one-shot fallback) once the network is up.
+2. **WebKit sandbox workaround.** WebKitGTK's bubblewrap sandbox aborts with
+   `bwrap: Can't mount proc on /proc: Operation not permitted`, which kills
+   Epiphany at startup (`Failed to fully launch dbus-proxy`). `run-phosh.sh`
+   exports `WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1` and
+   `WEBKIT_FORCE_SANDBOX=0` for the session (acceptable for this hobby port).
+
 ## Known issue: display brightness
 
 `/sys/class/backlight/backlight` exists (pwm-backlight on PM6125 LPG channel 0,
