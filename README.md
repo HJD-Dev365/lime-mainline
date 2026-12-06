@@ -1,114 +1,164 @@
-# Xiaomi Redmi 9T / Redmi Note 9 4G (lime, SM6115) — mainline Linux / postmarketOS (Nura) port
+# Xiaomi Redmi 9T / Redmi Note 9 4G (`lime`) — mainline Linux / postmarketOS port
 
-Work-in-progress mainline Linux port for the Xiaomi Redmi 9T / Redmi Note 9 4G
-(`lime`, Qualcomm SM6115 / Snapdragon 662), developed on postmarketOS/Nura with a
-mainline Linux 7.2.3 kernel.
+[![device](https://img.shields.io/badge/device-Xiaomi%20lime%20(SM6115)-green)](https://github.com/HJD-Dev365/lime-mainline)
+[![kernel](https://img.shields.io/badge/kernel-mainline%207.2.x-blue)](https://github.com/HJD-Dev365/lime-mainline)
+[![distro](https://img.shields.io/badge/distro-postmarketOS%20(Nura%20edge)-purple)](https://postmarketos.org)
+[![status](https://img.shields.io/badge/status-touch%20%2B%20Phosh%20%2B%20battery%20working-brightgreen)](https://github.com/HJD-Dev365/lime-mainline/releases)
 
-> **✅ Tested on real hardware (2026-12-01):** the v0.1 images were flashed to a
-> Redmi 9T and booted successfully — display, USB networking and SSH work; touch
-> probes but firmware download still fails (see issue below).
+A working-in-progress **mainline Linux** port for the Xiaomi Redmi 9T / Redmi
+Note 9 4G (`lime`, Qualcomm **SM6115 / Snapdragon 662**), running
+**postmarketOS (Nura edge)** with a mainline kernel. Touchscreen, display,
+Wi-Fi (WPA2), the Phosh desktop, battery reporting and a complete "About" page
+already work on real hardware.
 
-![boot console](screenshots/release-v0.1.png)
+<p align="center">
+  <img src="screenshots/settings-about.png" width="240" alt="About page">
+  <img src="screenshots/settings-wifi.png" width="240" alt="Wi-Fi settings">
+  <img src="screenshots/phosh-apps.png" width="240" alt="Phosh desktop">
+</p>
 
-## Current status (November 2026, tested on real hardware)
+## Current status (December 2026, tested on hardware)
 
 | Feature | Status | Notes |
 |---|---|---|
-| Boot postmarketOS/Nura | ✅ | openrc, UFS, USB CDC-NCM networking + SSH |
-| Display | ✅ | NT36672D Xinli v2 panel + PM6125 LPG backlight; panel + `msm` are loaded 20 s after boot to avoid a DSI command-DMA timeout |
-| Touch (Novatek NT36672A, SPI) | ✅ | **Working** (2026-12-06): two root causes found — (1) qcom GENI SPI silently drops tx-only transfers, so all writes must be full-duplex (`write_mode=3 page_fd=1`); (2) re-issuing the xdata page select in the IRQ handler corrupts the event stream (`event_skip_page=1`). Coordinates verified against screen corners; see `docs/touch-spi-debug-report.md` |
-| WiFi (WCN3990) | 🔧 | Found and fixed missing/incorrect regulator setup for the WLAN rails (L8/L16/L17/L23). QMI WLFW service still does not appear; needs further work |
-| Battery indicator | ✅ | `lime_batt.ko` reads PMI632 ADC (`vbat_sns`, USB voltage/current) and exposes a power_supply; UPower/Phosh show percentage + charging state |
-| Graphical UI (Phosh) | ✅ | postmarketos-ui-phosh + autologin via greetd; freedreno FD610 hardware acceleration; touch + Wi-Fi + battery integrated |
-| About page (Settings) | ✅ | Device model, Snapdragon 662, memory, disk, GPU, kernel; see `docs/ui-battery-about.md` |
-| On-screen keyboard | ✅ | phosh-osk-stevia + missing D-Bus service file; web-content workaround via "显示键盘" helper |
-| Wi-Fi password prompts | ✅ | nm-applet secret agent (WPA2 networks); WPA3-only hotspots fail (ath10k/WCN3990 SAE limitation) |
-| Boot splash | 🟡 | plymouth `pmos-spin` animation runs, but a white simpledrm phase (~15 s) precedes it |
-| Display brightness | ⚠️ | PWM duty changes but panel brightness doesn't — real backlight path needs a driver/DTS fix |
-| Audio | ❌ | Not started (WCD9375 + SoundWire machine driver port needed) |
-| Camera | ❌ | Not started |
-| Stock partition backup | ✅ | boot/dtbo/persist/modemst/fsg/vbmeta dumped with sha512 before any flashing |
+| Boot postmarketOS / Nura | ✅ | openrc, UFS, USB CDC-NCM networking + SSH (`user@172.16.42.1`, password `147147`) |
+| Display | ✅ | NT36672D Xinli v2 panel + PM6125 LPG backlight; panel/msm are loaded ~20 s after boot to avoid a DSI command-DMA timeout |
+| **Touchscreen** (Novatek NT36672A, SPI) | ✅ | Two root causes found and fixed: GENI SPI silently drops tx-only transfers (all writes are full-duplex), and re-selecting the xdata page inside the IRQ handler corrupts the event stream. Coordinates verified on all corners |
+| GPU / hardware acceleration | ✅ | freedreno **FD610** (Adreno 610), Phosh renders via GLES2 on the msm DRM driver |
+| **Phosh graphical desktop** | ✅ | autologin via greetd; compositor forced onto the msm DRM card (simpledrm disappears on hand-off) |
+| On-screen keyboard | ✅ | `phosh-osk-stevia` + missing D-Bus service file supplied; web-content workaround via "显示键盘" helper |
+| Wi-Fi (WCN3990) | 🟡 | WPA2 networks work (school/campus captive portals work through Epiphany); WPA3-only hotspots are rejected by the ath10k/WCN3990 firmware (SAE) |
+| Wi-Fi password dialogs | ✅ | `nm-applet` provides the NetworkManager secret agent Phosh lacks |
+| **Battery indicator** | ✅ | `lime_batt.ko` reads the PMI632 ADC (`vbat_sns`, USB voltage/current) and exposes a standard `power_supply`; UPower/Phosh show percentage and charging state |
+| **About page** (Settings → About) | ✅ | device model, Snapdragon 662 ×8, memory, disk, GPU, kernel, OS — see [docs/ui-battery-about.md](docs/ui-battery-about.md) |
+| Display brightness | ⚠️ | PWM duty follows brightness requests but the panel brightness does not change yet — the real backlight path needs a driver/DTS fix |
+| Boot splash | 🟡 | plymouth `pmos-spin` animation runs; a white simpledrm phase (~15 s) precedes it |
+| Audio | ❌ | not started — WCD9375 codec + SoundWire + machine driver port needed |
+| Camera, sensors, modem/telephony | ❌ | not started |
+| Stock partition backup | ✅ | boot/dtbo/persist/modemst/fsg/vbmeta dumped with sha512 before flashing |
 
-## Prebuilt images (v0.1)
+## Download & flash (v0.2)
 
-Flashable test images are published in the
-[**v0.1 release**](https://github.com/HJD-Dev365/lime-mainline/releases/tag/v0.1):
+Flashable images are published in the
+[**v0.2 release**](https://github.com/HJD-Dev365/lime-mainline/releases/tag/v0.2):
 
-- `lime-boot-v0.1.img` — boot image (mainline kernel + DTB)
-- `lime-rootfs-v0.1.img.xz` — compressed root filesystem (~0.9 GiB uncompressed)
-- `FLASH-GUIDE-v0.1.md` — full instructions (read it first)
-- `flash-lime.sh` — helper script
+| Asset | Description |
+|---|---|
+| `lime-boot-v0.1.img` | boot image (mainline kernel + DTB, display fixes) |
+| `lime-boot-v0.1-splash.img` | same boot image with the plymouth boot animation enabled |
+| `lime-rootfs-v0.3-touch.img.xz` | postmarketOS root filesystem (console + working touch) |
+| `device-files.tar.gz` | configs/scripts/module that add Phosh, battery, About page and Wi-Fi dialogs on top of the rootfs |
+| `FLASH-GUIDE-v0.2.md` / `CHANGELOG-v0.2.md` / `SHA256SUMS-v0.2.txt` | instructions, release notes, checksums |
 
-Short version: unlock bootloader, `fastboot erase dtbo`, `fastboot flash boot ...`,
-`fastboot flash userdata ...`, reboot. Screen appears after ~20 s; SSH is
-`user@172.16.42.1` (password `147147`).
+Short version (unlocked bootloader, `fastboot` available):
 
-## Repository contents
-
-```
-kernel-source/            final kernel sources written for this device
-  sm6115-xiaomi-lime.dts     device tree (panel, backlight, USB, touch, WiFi rails)
-  panel-xiaomi-lime-nt36672d-xinli.c   NT36672D Xinli panel driver
-  touch-driver/              Novatek NT36672A SPI driver (work in progress)
-patches/pmaports/         12 pmaports commits (device package, kernel package, configs)
-patches/kernel/           kernel patches (DTS, panel drivers, PM6125 LPG backlight)
-docs/                     technical reports and status logs
-  touch-spi-debug-report.md  the Novatek SPI puzzle, with raw evidence
-  touch-port-status.md       touch driver porting notes (~1300 lines)
-  status-log.md              running status log
-tools/                    helper scripts (boot image builder, touch module build)
-debug-tools/              GPIO bit-bang SPI probe + UART pinout images
+```bash
+xz -dk lime-rootfs-v0.3-touch.img.xz
+fastboot erase dtbo
+fastboot flash boot lime-boot-v0.1.img
+fastboot flash userdata lime-rootfs-v0.3-touch.img
+fastboot reboot
 ```
 
-## Reproducing the build
+First boot: screen lights up after ~20 s, SSH becomes available after ~40 s.
+To turn the console image into the graphical system, copy `device-files.tar.gz`
+to the device and run:
 
-1. Use the Nura pmaports fork (`https://gitlab.nura.eco/nura/pmaports`).
-2. Apply `patches/pmaports/*.patch` on top of `main` (`git am`), or just fetch the
-   branch referenced in the commit messages.
-3. Build a device image with pmbootstrap (cross-native, no aarch64 emulation needed):
-   ```
-   pmbootstrap init   # device: xiaomi-lime
-   pmbootstrap build linux-nura-qcom-sm61x5
-   pmbootstrap build device-xiaomi-lime
-   pmbootstrap install
-   ```
-4. Flash: `fastboot erase dtbo` is **mandatory** (the mainline DTB has no
-   `__symbols__`, so ABL's overlay aborts and the device returns to fastboot after
-   ~5 s), then flash `boot` and the rootfs to `userdata`.
+```sh
+tar xzf device-files.tar.gz
+cd device-files
+./install-phosh.sh        # graphical stack (~1.5 GiB, needs internet)
+./apply-device-files.sh   # configs, battery module, services
+reboot
+```
 
-## The one unsolved problem: Novatek NT36672A host-download firmware
+See [FLASH-GUIDE-v0.2.md](release/FLASH-GUIDE-v0.2.md) for details and
+[device-files/README.md](device-files/README.md) for what each file does.
 
-The touch controller identifies itself correctly and the driver registers an input
-device, but the on-chip firmware download fails. Summary of what was established
-(full details and hex dumps in `docs/touch-spi-debug-report.md`):
+## What was the hard part?
 
-- Trim/ID read at `0x1F64E` works reliably: `0a 00 00 72 66 03`.
-- All other xdata accesses (SRAM, registers, event page) are unreliable: they return
-  `0xFF` on a fresh boot and non-repeatable "sliding window" data after any write.
-- Register write/read pairs never read back the written value.
-- A software GPIO bit-bang SPI master (see `debug-tools/bitbang-probe`) reproduces the
-  trim ID with the exact same framing, and shows the *same* failure pattern as the
-  GENI controller — so the Linux SPI controller is **not** the problem.
-- Bus pinout confirmed: SCLK=GPIO71, MOSI=GPIO7, MISO=GPIO6, CS0=GPIO80.
-- Vendor-style init (ENG_RST, reset release, SWRST_N8=0x69, SPI_RD_FAST=0) does not
-  change behaviour.
+Both major blockers were non-obvious hardware/protocol issues, documented in
+[docs/touch-spi-debug-report.md](docs/touch-spi-debug-report.md):
 
-We would very much appreciate any hints about the bootloader/download handshake of
-host-download NT36672A parts, or a logic-analyser capture of the stock Android kernel
-talking to this IC during its firmware download.
+1. **GENI SPI silently drops tx-only transfers on this SoC.** Every vendor-style
+   write (page select, SWRST, firmware SRAM) had no effect, while reads worked —
+   so the touch firmware download always failed and register/event data looked
+   random. Fix: perform **all writes as full-duplex transfers**.
+2. **Re-selecting the xdata page in the touch IRQ handler corrupts the event
+   stream** (x/y stuck at 175). Fix: read the event buffer without a per-IRQ page
+   select, exactly like the vendor driver.
+
+The display/UI stack has its own ordering pitfalls (all documented in
+[docs/ui-battery-about.md](docs/ui-battery-about.md)): msm must load late to
+avoid a DSI command DMA timeout, the compositor must not start on the
+bootloader's `simpledrm` device, and greetd must not wait for the display inside
+`start_pre` because `/etc/local.d` runs with `after *` (that deadlocks boot).
+
+## Repository layout
+
+```
+kernel-source/
+  touch-driver/        ported Novatek NT36672A SPI driver (touchscreen)
+  lime-batt/           battery gauge module (PMI632 ADC -> power_supply)
+device-files/          device configs + install scripts (Phosh, battery, About)
+tools/                 build/repack/flash helpers (kernel modules, boot.img)
+patches/               kernel patches
+docs/                  technical write-ups (touch SPI debug, UI/battery/About)
+release/               flash guides, changelogs, checksum lists
+screenshots/           screenshots from real hardware
+lime-tools/            convenience scripts (flash, backup, UART log)
+```
+
+## Building the kernel modules
+
+The kernel is built by pmbootstrap (`linux-nura-qcom-sm61x5` 7.2.3). The
+out-of-tree modules need the kernel config from the package:
+
+```bash
+./tools/build-touch-module.sh v22   # Novatek touch driver (.ko)
+./tools/build-batt-module.sh v2     # lime battery gauge (.ko)
+```
+
+Both produce `.ko` files with vermagic `7.2.3-sm61x5 SMP preempt mod_unload
+aarch64` (the scripts temporarily hide the git dir to avoid a `+` suffix).
+
+## Boot image repacking
+
+`tools/make-pmos-bootimg.sh` and `tools/make-bootimg-from-image.sh` re-pack a
+pmOS boot image (header v2, uncompressed Image, separate DTB) without touching
+the rootfs. The splash variant only adds `splash` to the kernel cmdline.
+
+## Known issues / roadmap
+
+- **Display brightness**: PWM output changes but the panel does not; find the
+  real backlight control path (PMI632 WLED or DSI command) and fix it.
+- **WPA3-only Wi-Fi**: SAE handshake rejected by WCN3990 firmware; use WPA2
+  networks/hotspots for now.
+- **Audio**: WCD9375 codec + SoundWire + SM6115 machine driver port.
+- **Boot splash**: remove the white simpledrm phase (disable simpledrm or start
+  the splash only after msm is up).
+- **Camera / sensors / modem / telephony**: not started.
+- Upstreaming the Novatek driver and the battery module.
 
 ## Credits
 
-- Device wiki, UART pinout and firmware packaging: **Heit0r**
-  (https://wiki.nura.eco/wiki/Xiaomi_Redmi_9T_(xiaomi-lime))
-- Novatek nt36xxx mainline driver: **George Chan / 99degree**
-  (https://github.com/99degree/linux/tree/nt36xxx)
-- Vendor reference sources: Xiaomi `lime-q-oss` kernel
-  (https://github.com/MiCode/Xiaomi_Kernel_OpenSource/tree/lime-q-oss)
-- Everything else in this repository was written/collected during this port.
+- [postmarketOS](https://postmarketos.org) / [Nura](https://nura.eco) for the
+  distro and kernel packaging
+- [99degree/linux issue thread](https://github.com/99degree/linux/issues/15) for
+  the mainline bring-up discussion
+- The vendor NT36672A driver from the Xiaomi `lime-q-oss` kernel, used as
+  protocol reference
 
 ## License
 
-Kernel sources and patches are GPL-2.0 (or the license of the file they modify).
-Proprietary firmware blobs (e.g. the touch firmware from the stock vendor
-partition) are **not** included in this repository.
+GPL-2.0 (kernel drivers), MIT (scripts and docs) — see [LICENSE](LICENSE).
+
+---
+
+## 中文简介
+
+小米 Redmi 9T / Redmi Note 9 4G（`lime`，SM6115/骁龙662）的 **Linux 主线 +
+postmarketOS** 移植。当前已可用：显示、**触摸（已修复两个根因）**、Phosh 图形桌面
+（freedreno 硬件加速）、屏幕键盘、Wi-Fi（WPA2/校园门户）、**电量显示**、
+完整的「关于本机」页面、开机动画（部分）。已知问题：屏幕亮度调节、WPA3 热点、
+音频/相机未开始。刷机镜像与使用说明见 [v0.2 release](https://github.com/HJD-Dev365/lime-mainline/releases/tag/v0.2)。
