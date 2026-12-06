@@ -1,0 +1,7 @@
+#!/bin/sh
+# Bring up the display after boot instead of during udev coldplug.
+# Loading msm earlier makes the DSI command DMA time out (-110) and leaves
+# the panel uninitialized.  See blacklist-display.conf in this package.
+sleep 20
+modprobe panel-xiaomi-lime-nt36672d-xinli 2>/dev/null
+modprobe msm 2>/dev/null

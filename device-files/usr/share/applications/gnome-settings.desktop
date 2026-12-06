@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=设置（Wi-Fi/网络）
+Comment=GNOME 设置：Wi-Fi、网络、显示等
+Exec=/usr/local/bin/gcc-launcher.sh
+Icon=preferences-system
+Terminal=false
+Categories=Settings;DesktopSettings;Network;
+Keywords=wifi;network;settings;wlan;

@@ -12,7 +12,15 @@ mainline Linux 7.2.3 kernel.
 | Display | ✅ | NT36672D Xinli v2 panel + PM6125 LPG backlight; panel + `msm` are loaded 20 s after boot to avoid a DSI command-DMA timeout |
 | Touch (Novatek NT36672A, SPI) | ✅ | **Working** (2026-12-06): two root causes found — (1) qcom GENI SPI silently drops tx-only transfers, so all writes must be full-duplex (`write_mode=3 page_fd=1`); (2) re-issuing the xdata page select in the IRQ handler corrupts the event stream (`event_skip_page=1`). Coordinates verified against screen corners; see `docs/touch-spi-debug-report.md` |
 | WiFi (WCN3990) | 🔧 | Found and fixed missing/incorrect regulator setup for the WLAN rails (L8/L16/L17/L23). QMI WLFW service still does not appear; needs further work |
-| Battery / charging, audio, camera | ❌ | Not started |
+| Battery indicator | ✅ | `lime_batt.ko` reads PMI632 ADC (`vbat_sns`, USB voltage/current) and exposes a power_supply; UPower/Phosh show percentage + charging state |
+| Graphical UI (Phosh) | ✅ | postmarketos-ui-phosh + autologin via greetd; freedreno FD610 hardware acceleration; touch + Wi-Fi + battery integrated |
+| About page (Settings) | ✅ | Device model, Snapdragon 662, memory, disk, GPU, kernel; see `docs/ui-battery-about.md` |
+| On-screen keyboard | ✅ | phosh-osk-stevia + missing D-Bus service file; web-content workaround via "显示键盘" helper |
+| Wi-Fi password prompts | ✅ | nm-applet secret agent (WPA2 networks); WPA3-only hotspots fail (ath10k/WCN3990 SAE limitation) |
+| Boot splash | 🟡 | plymouth `pmos-spin` animation runs, but a white simpledrm phase (~15 s) precedes it |
+| Display brightness | ⚠️ | PWM duty changes but panel brightness doesn't — real backlight path needs a driver/DTS fix |
+| Audio | ❌ | Not started (WCD9375 + SoundWire machine driver port needed) |
+| Camera | ❌ | Not started |
 | Stock partition backup | ✅ | boot/dtbo/persist/modemst/fsg/vbmeta dumped with sha512 before any flashing |
 
 ## Prebuilt images (v0.1)

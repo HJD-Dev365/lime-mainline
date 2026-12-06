@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=WiFi 密码设置
+Comment=输入/修改 WiFi 密码（nm-connection-editor）
+Exec=/usr/local/bin/nm-editor.sh
+Icon=network-wireless
+Terminal=false
+Categories=Settings;Network;
+Keywords=wifi;password;network;

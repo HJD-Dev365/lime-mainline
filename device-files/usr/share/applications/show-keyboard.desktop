@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=显示键盘
+Comment=手动弹出屏幕键盘（网页输入时使用）
+Exec=/usr/local/bin/show-keyboard.sh
+Icon=input-keyboard
+Terminal=false
+Categories=Utility;
+Keywords=keyboard;osk;input;

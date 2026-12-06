@@ -1,0 +1,7 @@
+#!/bin/sh
+# arm64 /proc/cpuinfo has no "model name", so libgtop (used by the GNOME
+# Settings "About" page) cannot show the processor.  Overlay a display-only
+# copy that includes the SoC name.
+if [ -f /etc/cpuinfo.models ] && ! mount | grep -q " /proc/cpuinfo "; then
+    mount --bind /etc/cpuinfo.models /proc/cpuinfo
+fi

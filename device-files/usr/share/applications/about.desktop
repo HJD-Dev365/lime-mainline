@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=关于本机
+Comment=设备型号、处理器、内存、磁盘、系统版本
+Exec=/usr/local/bin/gcc-launcher.sh system about
+Icon=help-about
+Terminal=false
+Categories=Settings;System;
+Keywords=about;info;system;device;
