@@ -65,9 +65,14 @@ MODULE_PARM_DESC(reset_mode, "0=hw reset+ENG_RST, 1=ENG_RST only, 2=hw reset onl
  * this kills all subsequent reads until a power cycle (measured: trim read
  * turns into all-zero).  Keep it OFF by default; only enable for experiments.
  */
-static int spi_rd_fast_disable = 0;
+static int spi_rd_fast_disable = 1;
 module_param(spi_rd_fast_disable, int, 0644);
-MODULE_PARM_DESC(spi_rd_fast_disable, "1 = reproduce vendor's SPI_RD_FAST=0 write (breaks reads on lime)");
+MODULE_PARM_DESC(spi_rd_fast_disable, "1 = write SPI_RD_FAST=0 after bootloader reset (vendor behaviour)");
+
+/* sweep trim read skew after SPI_RD_FAST has been disabled */
+static int trim_skew_sweep = 1;
+module_param(trim_skew_sweep, int, 0644);
+MODULE_PARM_DESC(trim_skew_sweep, "1 = try trim read with skew 0..4 and log the raw data");
 
 static char *extra_regs;
 module_param(extra_regs, charp, 0644);
@@ -92,11 +97,24 @@ MODULE_PARM_DESC(trim_mode, "trim read mode (1=full-duplex, default; -1=inherit)
 module_param(trim_skew, int, 0644);
 MODULE_PARM_DESC(trim_skew, "trim read skew (default 2; -1=inherit)");
 
+extern int nt36xxx_spi_read_nopage(struct device *dev, u32 addr, void *buf,
+				   size_t len, int mode, int skew, const char *tag);
+
 static int event_mode = -1, event_skew = -1;
 module_param(event_mode, int, 0644);
 MODULE_PARM_DESC(event_mode, "event buffer read mode (default: inherit reg)");
 module_param(event_skew, int, 0644);
 MODULE_PARM_DESC(event_skew, "event buffer read skew (default: inherit reg)");
+
+/* chunked event read: some GENI DMA/FIFO paths corrupt long transfers */
+static uint event_chunk;
+module_param(event_chunk, uint, 0444);
+MODULE_PARM_DESC(event_chunk, "event buffer read chunk size (0 = single read)");
+
+/* vendor IRQ handler reads the event buffer without re-selecting the page */
+static int event_skip_page = 1;
+module_param(event_skip_page, int, 0644);
+MODULE_PARM_DESC(event_skip_page, "1 = read event buffer without page select (vendor style)");
 
 static int sram_verify = 1;
 module_param(sram_verify, int, 0644);
@@ -520,9 +538,37 @@ static int nt36xxx_read_trim(struct nt36xxx_ts *ts, u32 addr, u8 *buf)
 
 static int nt36xxx_read_event(struct nt36xxx_ts *ts, u8 *point)
 {
-	return nt36xxx_spi_read_addr(ts->dev, ts->mmap[MMAP_EVENT_BUF_ADDR],
-				     point + 1, POINT_DATA_LEN,
-				     event_mode, event_skew, "event");
+	u32 base = ts->mmap[MMAP_EVENT_BUF_ADDR];
+	unsigned int off = 0;
+	int ret;
+
+	if (!event_chunk || event_chunk >= POINT_DATA_LEN) {
+		if (event_skip_page)
+			ret = nt36xxx_spi_read_nopage(ts->dev, base & 0x7f,
+						      point + 1, POINT_DATA_LEN,
+						      event_mode, event_skew, "event");
+		else
+			ret = nt36xxx_spi_read_addr(ts->dev, base, point + 1,
+						    POINT_DATA_LEN,
+						    event_mode, event_skew, "event");
+		if (ret < 0)
+			return ret;
+		/* vendor layout: payload byte 0 is the event status */
+		memmove(point + 1, point + 1, POINT_DATA_LEN);
+		return 0;
+	}
+
+	while (off < POINT_DATA_LEN) {
+		unsigned int n = min_t(unsigned int, event_chunk,
+				       POINT_DATA_LEN - off);
+		ret = nt36xxx_spi_read_addr(ts->dev, base + off,
+					    point + 1 + off, n,
+					    event_mode, event_skew, "event");
+		if (ret < 0)
+			return ret;
+		off += n;
+	}
+	return 0;
 }
 
 /* Dump a few XDATA registers useful to tell "no power" from "no SPI" */
@@ -601,6 +647,20 @@ static int nt36xxx_eng_reset_idle(struct nt36xxx_ts *ts)
 }
 
 /*
+ * nt36xxx_eng_reset_pulse - vendor nvt_eng_reset(): write ENG_RST=0x5A
+ * while the hardware reset line is still held low.
+ */
+static int nt36xxx_eng_reset_pulse(struct nt36xxx_ts *ts)
+{
+	int ret;
+
+	ret = regmap_write(ts->regmap, ts->mmap[MMAP_ENG_RST_ADDR], 0x5a);
+	dev_info(ts->dev, "eng reset: ENG_RST(0x%05X)=0x5A ret=%d",
+		 ts->mmap[MMAP_ENG_RST_ADDR], ret);
+	return ret;
+}
+
+/*
  * nt36xxx_bootloader_reset - Reset MCU to bootloader
  * @ts: Main driver structure
  *
@@ -626,18 +686,19 @@ static int nt36xxx_bootloader_reset(struct nt36xxx_ts *ts)
 		return -EINVAL;
 	}
 
-	/* MCU has to reboot from bootloader: this is the typical boot time */
-	msleep(35);
+	/* vendor mdelay(5) after SWRST_N8=0x69 */
+	msleep(5);
 
 	if (ts->mmap[MMAP_SPI_RD_FAST_ADDR]) {
 		if (spi_rd_fast_disable) {
 			ret = regmap_write(ts->regmap,
 					   ts->mmap[MMAP_SPI_RD_FAST_ADDR], 0);
 			dev_info(ts->dev,
-				 "bootloader reset: SPI_RD_FAST(0x%05X)=0 ret=%d (vendor behaviour, opt-in)",
+				 "bootloader reset: SPI_RD_FAST(0x%05X)=0 ret=%d",
 				 ts->mmap[MMAP_SPI_RD_FAST_ADDR], ret);
 			if (ret)
 				return ret;
+			msleep(5);
 		} else {
 			dev_info(ts->dev,
 				 "bootloader reset: SPI_RD_FAST write skipped (spi_rd_fast_disable=0)");
@@ -871,6 +932,25 @@ static int nt36xxx_chip_version_init(struct nt36xxx_ts *ts)
 		dev_info(ts->dev, "bootloader reset done");
 	} else {
 		dev_info(ts->dev, "bootloader reset skipped by module parameter");
+	}
+
+	/* With SPI_RD_FAST disabled the read framing may shift by one byte:
+	 * log the raw trim data for skew 0..4 so we can pick the right one. */
+	if (trim_skew_sweep) {
+		u8 tb[16];
+		int s, saved = trim_skew;
+
+		for (s = 0; s <= 4; s++) {
+			memset(tb, 0, sizeof(tb));
+			trim_skew = s;
+			ret = nt36xxx_spi_read_addr(ts->dev, trim_addr_old, tb,
+						    NT36XXX_ID_LEN_MAX,
+						    trim_mode, trim_skew,
+						    "trim-skew");
+			nvt_dump(ts->dev, "trim skew sweep", trim_addr_old,
+				 tb, NT36XXX_ID_LEN_MAX, ret);
+		}
+		trim_skew = saved;
 	}
 
 	for (a = 0; a < 2; a++) {
@@ -2085,16 +2165,28 @@ int nt36xxx_probe(struct device *dev, int irq, const struct input_id *id,
 		 reset_mode, do_bootloader_reset, trim_addr_new, trim_addr_old);
 
 	/* Hardware reset (reset-gpios is active low): assert, release, settle */
+	/*
+	 * Vendor sequence (nvt_ts_probe):
+	 *   1. drive TP_RESX low,
+	 *   2. write ENG_RST=0x5A while it is still low,
+	 *   3. raise TP_RESX (POR) and wait 10 ms.
+	 * The previous order (reset pulse first, then ENG_RST with the line
+	 * already released) did not match the vendor driver.
+	 */
 	if (ts->reset_gpio && (reset_mode == 0 || reset_mode == 2)) {
-		dev_info(dev, "hw reset: assert");
-		gpiod_set_value_cansleep(ts->reset_gpio, 1);
-		usleep_range(10000, 11000);
-		dev_info(dev, "hw reset: release");
-		gpiod_set_value_cansleep(ts->reset_gpio, 0);
-		usleep_range(10000, 11000);
-	}
-
-	if (reset_mode == 0 || reset_mode == 1) {
+		dev_info(dev, "hw reset: TP_RESX low");
+		gpiod_set_value_cansleep(ts->reset_gpio, 1);	/* ACTIVE_LOW: physical low */
+		usleep_range(1000, 2000);
+		if (reset_mode == 0) {
+			ret = nt36xxx_eng_reset_pulse(ts);
+			if (ret)
+				return ret;
+			udelay(1000);
+		}
+		dev_info(dev, "hw reset: TP_RESX high (POR), wait 10ms");
+		gpiod_set_value_cansleep(ts->reset_gpio, 0);	/* physical high */
+		msleep(10);
+	} else if (reset_mode == 1 || !ts->reset_gpio) {
 		ret = nt36xxx_eng_reset_idle(ts);
 		if (ret) {
 			dev_err(dev, "Failed to check chip version step(1), ret=%d\n", ret);

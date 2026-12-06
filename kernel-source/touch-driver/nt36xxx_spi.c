@@ -103,6 +103,37 @@ int write_mode;
 module_param(write_mode, int, 0644);
 MODULE_PARM_DESC(write_mode, "write framing: 0=two writes (default), 1=one message, 2=one transfer");
 
+/* 1 = page-select writes via full-duplex transfer (tx+rx); GENI may drop tx-only */
+static int page_fd = 1;
+module_param(page_fd, int, 0644);
+MODULE_PARM_DESC(page_fd, "1 = page select/reg writes use full-duplex transfers (default 1)");
+
+/* full-duplex small write: same bytes as spi_write but with an rx buffer attached */
+static int nt36xxx_spi_write_fd(struct spi_device *spi, const u8 *buf, size_t len)
+{
+	u8 *tx, *rx;
+	struct spi_transfer t = { 0 };
+	struct spi_message m;
+	int ret;
+
+	tx = kmemdup(buf, len, GFP_KERNEL | GFP_DMA);
+	rx = kzalloc(len, GFP_KERNEL | GFP_DMA);
+	if (!tx || !rx) {
+		kfree(tx);
+		kfree(rx);
+		return -ENOMEM;
+	}
+	t.tx_buf = tx;
+	t.rx_buf = rx;
+	t.len = len;
+	spi_message_init(&m);
+	spi_message_add_tail(&t, &m);
+	ret = spi_sync(spi, &m);
+	kfree(tx);
+	kfree(rx);
+	return ret;
+}
+
 /*
  * Qualcomm GENI SPI "SE_SPI_DELAY_COUNTERS" (0x278):
  *   bits [9:0]  = inter-words delay
@@ -199,7 +230,15 @@ static int nt36xxx_spi_write(void *dev, const void *data, size_t len)
 	}
 	dump_write_cnt++;
 
-	if (write_mode == 2) {
+	if (write_mode == 3) {
+		comb = kmalloc(plen + 4, GFP_KERNEL | GFP_DMA);
+		if (!comb)
+			goto out_free;
+		memcpy(comb, pg, 3);
+		memcpy(comb + 3, fr, plen + 1);
+		ret = nt36xxx_spi_write_fd(ddev, comb, plen + 4);
+		kfree(comb);
+	} else if (write_mode == 2) {
 		comb = kmalloc(plen + 4, GFP_KERNEL | GFP_DMA);
 		if (!comb)
 			goto out_free;
@@ -295,7 +334,7 @@ int nt36xxx_spi_page_select(struct device *dev, u32 addr, const char *tag)
 	}
 
 	if (page_mode == 2) {
-		ret = spi_write(spi, b, 2);
+		ret = page_fd ? nt36xxx_spi_write_fd(spi, b, 2) : spi_write(spi, b, 2);
 		dev_info(dev, "[%s] page select addr=0x%05X mode=2 bytes=ff %02x %02x ret=%d",
 			 tag, addr, b[0], b[1], ret);
 		return ret;
@@ -303,13 +342,66 @@ int nt36xxx_spi_page_select(struct device *dev, u32 addr, const char *tag)
 
 	{
 		u8 hdr[3] = { 0xff, b[0], b[1] };
-		ret = spi_write(spi, hdr, sizeof(hdr));
+		ret = page_fd ? nt36xxx_spi_write_fd(spi, hdr, sizeof(hdr))
+			      : spi_write(spi, hdr, sizeof(hdr));
 		dev_info(dev, "[%s] page select addr=0x%05X mode=%d bytes=%*ph ret=%d",
 			 tag, addr, page_mode, 3, hdr, ret);
 	}
 	return ret;
 }
 EXPORT_SYMBOL_GPL(nt36xxx_spi_page_select);
+
+/* Read without issuing a page select: the current xdata page is used.
+ * Vendor IRQ handler reads the event buffer this way (page set once at init). */
+int nt36xxx_spi_read_nopage(struct device *dev, u32 addr, void *buf,
+			    size_t len, int mode, int skew, const char *tag)
+{
+	struct spi_device *spi = to_spi_device(dev);
+	u8 cmd = addr & 0x7f;
+	u8 *rx, *tx = NULL;
+	size_t rx_len;
+	int ret;
+
+	if (mode < 0 || mode > 1)
+		mode = read_mode;
+	if (skew < 0 || skew > 8)
+		skew = read_skew;
+
+	rx_len = len + skew;
+	rx = kmalloc(rx_len, GFP_KERNEL | GFP_DMA);
+	if (!rx)
+		return -ENOMEM;
+	memset(rx, 0, rx_len);
+
+	if (mode == 1) {
+		struct spi_transfer t = { };
+		struct spi_message m;
+
+		tx = kzalloc(rx_len, GFP_KERNEL | GFP_DMA);
+		if (!tx) {
+			kfree(rx);
+			return -ENOMEM;
+		}
+		tx[0] = cmd;
+		t.tx_buf = tx;
+		t.rx_buf = rx;
+		t.len = rx_len;
+		spi_message_init(&m);
+		spi_message_add_tail(&t, &m);
+		ret = spi_sync(spi, &m);
+		kfree(tx);
+	} else {
+		ret = spi_write_then_read(spi, &cmd, 1, rx, rx_len);
+	}
+
+	if (!ret)
+		memcpy(buf, rx + skew, len);
+	spi_read_dump(dev, tag, addr, mode, skew,
+		      mode == 1 ? rx_len : 1, rx_len, rx, buf, len, ret);
+	kfree(rx);
+	return ret;
+}
+EXPORT_SYMBOL_GPL(nt36xxx_spi_read_nopage);
 
 int nt36xxx_spi_read_addr(struct device *dev, u32 addr, void *buf,
 			  size_t len, int mode, int skew, const char *tag)
@@ -514,7 +606,7 @@ static int nt36xxx_spi_probe(struct spi_device *spi)
 		return -ENOMEM;
 	}
 
-	spi->mode = SPI_MODE_0 | (spi_mode_bits & 3);
+	spi->mode = SPI_MODE_0 | (spi_mode_bits & (SPI_MODE_3 | SPI_LOOP));
 	spi->bits_per_word = 8;
 	if (spi_speed)
 		spi->max_speed_hz = spi_speed;
