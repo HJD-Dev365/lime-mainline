@@ -77,3 +77,29 @@ so the ASM->ADM->AFE path looks like the missing link.
 - `[PATCH v3 08/12] arm64: dts: qcom: sm4250: add soundwire and dmic pins`
 - `[PATCH v3 09/12] arm64: dts: qcom: qrb4210-rb2: add wcd937x codec support`
 - `[PATCH v3 11/12] ... WSA audio playback`, `[PATCH v3 12/12] ... VA capture`
+
+## 2026-12-07 late-session deep-dive: DSP accepts everything but never pulls
+
+With full ASM callback logging (temporary dev_err in q6asm.c) the whole
+command sequence is visible and clean:
+
+```
+ASM cb op=0x110e8 rsp=0x10db3 token=0x1 status=0x0   # OPEN_WRITE_V3  OK
+ASM cb op=0x110e8 rsp=0x10daa token=0x1 status=0x0   # FORMAT block  OK
+ASM cb op=0x110e8 rsp=0x10d98 token=0x1 status=0x0   # RUN_V2        OK
+ASM cb op=0x10d99 rsp=0xfff80000 token=0x61800000 status=0x1  # WRITE_DONE
+```
+
+Decoding: APR token = dsp_buf | (len << 16) (`len`=0x6180 = period bytes),
+and the WRITE_DONE payload carries the buffer IOVA (lsw=0xfff80000,
+msw=0x1 => 0x1_fff80000, stepping by 0x6180 per buffer). This matches the
+driver's expected address exactly, so buffer mapping/accounting is fine.
+
+But the four WRITE_DONE events only arrive in one burst at stream
+teardown/EOS, never during playback: the DSP never consumes the ASM
+buffers while the stream runs. Since AFE port start (0xB030), ADM device
+open, ADM matrix map, SWR stream prepare/enable all return success, the
+remaining suspect is the AFE codec-DMA port / ADM COPP data path on this
+particular ADSP firmware (SM6115 bengal firmware vs the SM8250 numbering
+in q6afe.h, or a missing port parameter). Playback timing out -> ALSA
+"write error: I/O error". Microphone capture is blocked by the same issue.

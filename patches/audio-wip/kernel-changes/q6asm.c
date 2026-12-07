@@ -614,6 +614,9 @@ static int32_t q6asm_stream_callback(struct apr_device *adev,
 
 	result = data->payload;
 
+	dev_err(ac->dev, "ASM cb op=0x%x rsp=0x%x token=0x%x status=0x%x\n",
+		hdr->opcode, result->opcode, hdr->token, result->status);
+
 	switch (hdr->opcode) {
 	case APR_BASIC_RSP_RESULT:
 		switch (result->opcode) {
