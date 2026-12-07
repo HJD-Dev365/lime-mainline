@@ -137,3 +137,32 @@ The complete upstream patch 06 diff is saved next to this file as
    `"IN3_AUX","AUX_OUT"` and `"SpkrMono WSA_IN","AUX"` routing.
 3. Test `aplay` -> speaker. If this path works, the same framework then
    unlocks VA/DMIC capture (patch 12) for the microphone.
+
+## WSA8815 bus/power findings (next-session notes)
+
+Vendor DTB puts both WSA881x I2C nodes on **QUP SE1: `i2c@4a84000`**
+(mainline `i2c1` label in sm6115.dtsi), next to PM8008@9 and SMB1355@c:
+
+```
+qupv3_se1_i2c: i2c@4a84000
+  pm8008_9: qcom,pm8008@9            (reg 0x09)
+  wsa881x-i2c-codec@e  status=disable (reg 0x0e, digital block)
+  wsa881x-i2c-codec@44                (reg 0x44, analog block, enabled)
+  qcom,smb1355@c
+```
+
+Vendor uses 8-bit I2C addresses.  Mainline i2c_client addresses are 7-bit,
+so 0x0e -> 0x07 and 0x44 -> 0x22, and the upstream `wsa881x-i2c` driver
+creates its analog client at `client->addr + I2C_ANALOG_OFFSET` (0x36 in
+*digital* address space), i.e. with a node at 7-bit 0x07 the analog part
+would be 0x3d - so the upstream offset arithmetic assumes an 8-bit-style
+address convention.  When adding the DT node, verify by scanning the bus
+(boot a DTB with i2c1 enabled, then `i2cget`/i2c-tools or a tiny helper)
+whether the amp answers at 0x07/0x22, 0x0f/0x22 or another pair; adjust the
+driver offset/constant accordingly.
+
+PM8008 L7 (1.8 V) is the WSA analog supply on lime; the disabled vendor
+digital node had `qcom,wsa-analog-clk-gpio` + `qcom,wsa-analog-reset-gpio`
+(phandles 0x3bd/0x411) - those pins need to be identified from the vendor
+DTB (TLMM/lpass_tlmm) and modeled as `mclk-gpios`/`powerdown-gpios` for
+the mainline driver.
