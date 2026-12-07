@@ -34,3 +34,17 @@ come up on that boot (needs recovery via fastboot).  This may be an
 unrelated transient boot failure - the previous, unpatched 7.4 Image
 booted fine.  Next session: re-test this Image; if it still fails, bisect
 by reverting only the geni-spi change to confirm.
+
+## Clean rebuild (2026-12-07 19:36)
+
+The incremental `make Image` after the geni-spi patch produced an Image with
+sha256 `61291443...` while a **clean rebuild** (fresh O= out-image) with the
+same config/patch produced `d0a5ceb7...` (same size, 29,905,408 bytes).
+The incremental artifact was suspected to be inconsistent - it was the one
+that failed to boot.  A boot image built from the clean rebuild is saved as
+`pmos-boot-mainline-7.4-touch2.img` on the host.
+
+TODO when the device is recovered (fastboot):
+1. flash `pmos-boot-mainline-7.4-irfs.img` (known-good mainline) -> sanity.
+2. flash `pmos-boot-mainline-7.4-touch2.img` -> verify boot + `SPI delay
+   counters` message + novatek firmware download success + touch events.
