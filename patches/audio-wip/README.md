@@ -103,3 +103,37 @@ remaining suspect is the AFE codec-DMA port / ADM COPP data path on this
 particular ADSP firmware (SM6115 bengal firmware vs the SM8250 numbering
 in q6afe.h, or a missing port parameter). Playback timing out -> ALSA
 "write error: I/O error". Microphone capture is blocked by the same issue.
+
+## 2026-12-07 17:42 - BREAKTHROUGH: lime speaker is a WSA8815 in I2C analog mode
+
+The vendor lime DTB has an **enabled** `wsa881x-i2c-codec@44` node (I2C
+address 0x44, "qcom,wsa881x-i2c-codec") next to PM8008 etc. Together with
+the vendor audio-routing entry `"SpkrMono WSA_IN", "AUX"` and
+`qcom,wsa-max-devs = <0>`, this means the speaker on lime is driven by a
+**WSA8815 in I2C (analog) mode**, exactly the setup the upstream v3 series
+was written for (qrb4210-rb2 has the same WSA8815 analog amp!). That is why
+the series includes `ASoC: codecs: add wsa881x-i2c amplifier codec driver`
+(patch 06) and the WSA DAI link on `RX_CODEC_DMA_RX_1` / `<&swr1 3>` /
+`<&rxmacro 1>` (patch 11).
+
+Meanwhile the plain WCD937x headphone link (`RX_CODEC_DMA_RX_0`) that we
+wired from the sm8250 template appears to be **untested on bengal in
+mainline**, and that is the link that stalls.
+
+The complete upstream patch 06 diff is saved next to this file as
+`upstream-v3-06-wsa881x-i2c.patch` (adds `wsa881x-common.h`,
+`wsa881x-i2c.c`, Kconfig/Makefile changes and refactors `wsa881x.c`).
+
+### Next plan
+
+1. Apply/adapt patch 06 to this 7.2.3 tree, enable `SND_SOC_WSA881X_I2C`
+   and `SND_SOC_WSA881X_COMMON` as modules against the running kernel
+   config; then load `snd-soc-wsa881x-i2c` and confirm the amp probes at
+   0x44 (i2c bus: the vendor node lives under the PM8008/i2c controller -
+   identify the controller from the vendor DTB, likely `i2c@4a84000`).
+2. Add the WSA DAI link exactly like upstream patch 11:
+   cpu `<&q6afedai RX_CODEC_DMA_RX_1>`, codec `<&wsa881x>, <&wcd9375 0>,
+   <&swr1 3>, <&rxmacro 1>`, platform q6routing; plus the
+   `"IN3_AUX","AUX_OUT"` and `"SpkrMono WSA_IN","AUX"` routing.
+3. Test `aplay` -> speaker. If this path works, the same framework then
+   unlocks VA/DMIC capture (patch 12) for the microphone.
