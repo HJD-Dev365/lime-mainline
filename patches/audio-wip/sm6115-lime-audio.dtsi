@@ -236,10 +236,7 @@
 		audio-routing =
 			"IN1_HPHL", "HPHL_OUT",
 			"IN2_HPHR", "HPHR_OUT",
-			"AMIC2", "MIC BIAS2",
-			"TX SWR_ADC0", "ADC1_OUTPUT",
-			"TX SWR_ADC1", "ADC2_OUTPUT",
-			"TX SWR_ADC2", "ADC3_OUTPUT";
+			"AMIC2", "MIC BIAS2";
 
 		mm1-dai-link {
 			link-name = "MultiMedia1";

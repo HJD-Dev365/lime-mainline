@@ -1,73 +1,79 @@
-# Audio work-in-progress (WCD9375 / SoundWire / QDSP6)
+# Audio work-in-progress (WCD9375 / SoundWire / QDSP6) — 2026-12-07
 
-State: **DTS/modules prepared from the upstream patches, waiting for on-device
-verification** (the test device was unavailable at the time of writing).
+## Current status: SOUND CARD WORKS, DSP playback stalls
 
-## Upstream references (this is the key discovery)
+What is confirmed working on the device (Xiaomi lime, shipped kernel kept,
+audio drivers built as modules against the running kernel's `/proc/config.gz`):
 
-The exact pieces needed for SM6115 audio were posted upstream by Alexey Klimov
-(Linaro) in 2024-2025:
+```
+$ cat /proc/asound/cards
+ 0 [X9Tlime]: sm4250 - Xiaomi Redmi 9T (lime)
+$ aplay -l
+card 0: MultiMedia1/2/3 playback devices
+$ cat /sys/bus/soundwire/devices/*
+sdw:2:0:0217:010a:00:4   (WCD9375 RX, bound)
+sdw:3:0:0217:010a:00:3   (WCD9375 TX, bound)
+```
+
+- Upstream SM6115 LPASS + WCD937x DTS from the Linaro "qrb4210-rb2 audio"
+  series v3 is used (see `sm6115-lime-audio.dtsi` and the LINKS in the commit
+  message). q6afe/q6adm/q6asm/q6routing, both SoundWire masters, rx/tx/va
+  macros, WCD9375 codec and the `qcom,qrb4210-rb2-sndcard` machine driver all
+  probe with no errors.
+- Headset jack is registered, DAPM routing for HPHL/HPHR works.
+- Playback routing control
+  `RX_CODEC_DMA_RX_0 Audio Mixer MultiMedia1` enables the DPCM path
+  (MultiMedia1 -> WCD Playback, FE/BE hw_params/prepare all succeed).
+
+## Remaining blocker
+
+`aplay -D hw:0,0` opens, the DSP accepts ASM open/format/run, but the ASM
+stream never consumes buffers: no ASM_DATA_EVENT_WRITE_DONE arrives during
+playback, so ALSA reports `write error: I/O error` after the write timeout.
+Kprobes show q6asm_run_nowait()=0, q6afe_port_start()=0,
+q6adm_open()/q6adm_matrix_map() succeed; `snd_pcm_period_elapsed` fires only
+when the stream is torn down. Writes sent before RUN were rejected by this
+DSP firmware with `ADSP_ENOTREADY (0x0a)` (logged with the local q6asm patch);
+after reordering (RUN then queue) writes are accepted but still not consumed,
+so the ASM->ADM->AFE path looks like the missing link.
+
+## Kernel-module workarounds in `kernel-changes/`
+
+- `Makefile`, `wcd937x.c`, `wcd937x-sdw.c`: WCD937x core + SDW glue merged
+  into one module (`snd-soc-wcd937x.ko`) because the two stock modules
+  reference each other's symbols (cyclic module dependency on this kernel).
+- `q6asm.c`: temporary dev_err instrumentation on RUN/data command status
+  (needed to discover the ~0x0a ENOTREADY responses) + data-cmd error logs.
+- `q6asm-dai.c`: queue buffers *after* RUN (DSP on this firmware rejects
+  pre-RUN data commands) — this removed the ENOTREADY errors; still no
+  consumption, so keep it as a diagnostic patch.
+
+## Also needed (device-side, not in repo)
+
+- `snd-soc-core.ko` rebuilt with `CONFIG_SND_SOC_COMPRESS=y` and
+  `snd-compress.ko` (`CONFIG_SND_COMPRESS_OFFLOAD=m`) because q6asm-dai uses
+  the compress API and the shipped core had it disabled.
+- `regmap-sdw.ko` built as a module (shipped kernel has REGMAP_SOUNDWIRE
+  unset), `snd-soc-wcd-common.ko`, and the audio module set from
+  `build-run/`.
+- Old `.ko.zst` copies must be moved away when replacing modules (the
+  on-device depmod prefers them over the newly installed `.ko` files).
+
+## Next ideas
+
+1. Check whether the AFE port needs more setup (q6afe port params / SWR
+   runtime) before data will flow; compare against a known-good WCD938x
+   machine on sm8250.
+2. Try building the kernel from this tree with the **running config**
+   (earlier non-booting kernel used a different config) and then enable
+   everything built-in — removes all module-version mismatches.
+3. Failing that, dump ADSP/APR traffic or use the vendor's ADSP firmware
+   debugging interface.
+
+## Upstream references
 
 - `[PATCH v3 07/12] arm64: dts: qcom: sm6115: add LPASS devices`
   <https://lore.kernel.org/linux-devicetree/20250522-rb2_audio_v3-v3-7-9eeb08cab9dc@linaro.org/>
-  — LPASS rxmacro/txmacro/vamacro, SoundWire masters (v1.6.0),
-    `lpassaudiocc`/`lpasscc` reset controllers, clock assignments.
-- `[PATCH v3 08/12] arm64: dts: qcom: sm4250: add description of soundwire and dmic pins`
-  — LPI pin states: tx swr on gpio0/1/2, rx swr on gpio3/4/5.
+- `[PATCH v3 08/12] arm64: dts: qcom: sm4250: add soundwire and dmic pins`
 - `[PATCH v3 09/12] arm64: dts: qcom: qrb4210-rb2: add wcd937x codec support`
-  — WCD937x codec node + `sdw20217010a00` RX slave on swr1 (0,4),
-    TX slave on swr0 (0,3).
-- `[PATCH v3 10/12] ... enable wsa881x amplifier`, `[PATCH v3 11/12] ... add WSA audio playback support`
-  — WSA amplifier + `qcom,qrb4210-rb2-sndcard` machine card wiring.
-
-The machine driver (`sound/soc/qcom/sm8250.c`) in this kernel already matches
-`qcom,qrb4210-rb2-sndcard` (SoC data `sm4250`) and the DTS parser takes the
-DAI links from DT, so no machine-driver change is needed.
-
-## What was done here
-
-- `sm6115-lime-audio.dtsi` — the audio nodes added to
-  `sm6115-xiaomi-lime.dts`, following the upstream patches plus lime-specific
-  board data from the vendor DTB:
-  - codec reset GPIO 92, supplies LDOA9 (rxtx/px/buck) and LDOA14 (mic bias),
-  - WCD playback DAI link (`RX_CODEC_DMA_RX_0`),
-    WCD capture DAI link (`TX_CODEC_DMA_TX_3`), MM1-3 frontends,
-    `qcom,qrb4210-rb2-sndcard` machine compatible.
-- Audio modules were **built against the device's running kernel config**
-  (`/proc/config.gz`): `soundwire-qcom`, `snd-soc-lpass-*`, `snd-soc-wcd937x*`,
-  `snd-soc-wcd-mbhc/classh`, `snd-soc-qcom-*`, `snd-soc-sm8250`, `q6*`, `apr`.
-  (All vermagic `7.2.3-sm61x5`.)
-- Boot image with the audio DTB (old/shipped kernel, which boots):
-  `pmos-boot-testA2-upstream-audio.img`.
-
-Important: rebuilding the kernel Image from this tree (even with unchanged
-config) produces a **non-booting kernel**, so the plan is to keep the shipped
-kernel and only add modules + DTB.
-
-## Test plan on device
-
-```sh
-# 1. blacklist the modules so boot is safe
-cp blacklist-audio.conf /etc/modprobe.d/
-# 2. install modules
-tar -xzf lime-audio-modules-v2.tar.gz -C /lib/modules/$(uname -r)/kernel/
-depmod -a
-# 3. load in dependency order and watch dmesg
-modprobe apr
-modprobe q6core; modprobe q6afe; modprobe q6afe-dai; modprobe q6afe-clocks
-modprobe q6adm; modprobe q6routing; modprobe q6asm; modprobe q6asm-dai
-modprobe soundwire-bus; modprobe soundwire-qcom
-modprobe snd-soc-lpass-macro-common snd-soc-lpass-rx-macro \
-         snd-soc-lpass-tx-macro snd-soc-lpass-va-macro
-modprobe snd-soc-wcd-mbhc snd-soc-wcd-classh snd-soc-wcd937x_sdw
-modprobe snd-soc-qcom-common snd-soc-qcom-sdw snd-soc-qcom-offload-utils
-modprobe snd-soc-sm8250
-# 4. verify
-dmesg | tail -50
-cat /proc/asound/cards
-aplay -l
-```
-
-Expected: SoundWire masters probe (`RX`, `VA_TX`), WCD9375 codec registers,
-card `Xiaomi Redmi 9T (lime)` appears; playback routing can be set with
-`amixer`/UCM.
+- `[PATCH v3 11/12] ... WSA audio playback`, `[PATCH v3 12/12] ... VA capture`
