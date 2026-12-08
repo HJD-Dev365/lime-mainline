@@ -123,3 +123,56 @@ $ bluetoothctl --timeout 20 scan on
    （后续可从 `/persist` 或 bootloader `androidboot.btmacaddr` 注入）；
 2. 找 `qca/crbtfw12.tlv` + `qca/crnv12.bin`（ROM 版本 0x12 的 patch/NVM），可提升
    兼容性/省电；现阶段 ROM 固件已能扫描。
+
+
+## 2026-12-08 最终结论：ROM 固件模式（已可用）
+
+### 找到了原厂固件，但协议不兼容
+
+手机的 **`bluetooth` 分区（sde20）是 FAT16**，`/image/` 下是整族原厂固件：
+
+```
+apbtfw10/11.tlv  apnv10/11.bin      (WCN3988 系)
+cmbtfw10/11/12.tlv cmnv10/11/12.bin (WCN3950 系)
+crbtfw11/20/21.tlv crnv11/20/21.bin (WCN3990 系)  <- 本机芯片家族
+```
+
+提取方法：
+
+```sh
+dd if=/dev/disk/by-partlabel/bluetooth of=/tmp/btpart.bin bs=1M
+mount -o loop,ro /tmp/btpart.bin /mnt/btpart   # 里面是 /image/*.tlv|*.bin
+```
+
+但把这批固件喂给 mainline btqca 时，芯片 ROM（0x102）对 TLV 下载返回
+`result 0x10`（crbtfw21/crnv21）或 `0x14`（crbtfw20），全部拒绝。说明
+**这版 ROM 使用的下载协议与 mainline qca_tlv_send_segment 不兼容**
+（vendor 驱动/固件是 hmt 命名体系），短期内无法用原厂 patch/NVM。
+
+### 最终采用的方案
+
+DTS **不写 `firmware-name`**，让 btqca 按芯片版本自动选名：
+
+```
+QCA controller version 0x01200102 -> 需要 qca/crbtfw12.tlv（不存在）
+-> 驱动回退 ROM 固件（无 patch/NVM）
+-> hci0 正常注册，扫描可用
+```
+
+实测一次 12 秒扫描收到 **50 个设备事件**，`bluetoothctl devices` 列表正常。
+
+### 已知遗留
+
+1. **BD 地址仍是占位值 `00:00:00:00:5A:AD`**：
+   - 原厂 MAC 不在 persist 分区（已确认），可能在工厂分区/烧录区或 NVM tag 里；
+   - ROM 固件不支持 vendor 的 EDL_WRITE_BD_ADDR 改址命令（试过 DT `local-bd-address` +
+     驱动 quirk，无效）；
+   - 当前 ROM 固件下可正常扫描/连接，但地址非唯一，多设备环境下可能冲突。
+2. 没有 patch/NVM 固件可能影响功耗/兼容性（ROM 固件功能完整，扫描/连接已验证）。
+3. 提取的原厂固件保留在本地 `dumps/bt-firmware/`（不随仓库分发）。
+
+### 最终设备配置
+
+- `/etc/modules-load.d/lime-bt.conf`：`hci_uart` + `btqca` 开机自动加载
+- bluez 服务 enabled
+- DTS：`&uart3` + `qcom,wcn3990-bt`，无 firmware-name，无 local-bd-address
