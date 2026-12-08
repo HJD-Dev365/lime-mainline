@@ -34,7 +34,13 @@ while [ "$i" -lt 150 ]; do
 done
 if [ -n "$MSM_CARD" ]; then
 	export WLR_DRM_DEVICES="$MSM_CARD"
+	# leave the boot log visible for a moment before the compositor takes over
+	sleep 2
 else
 	echo "phosh wrapper: WARNING no connected msm DRM card after ${i}s"
 fi
+# Allow wlroots/GTK to fall back to software rendering when the Adreno GPU
+# fails to initialise at boot (known flaky on this port), while still using
+# hardware rendering when it works.
+export WLR_RENDERER_ALLOW_SOFTWARE=1
 exec phosh-session

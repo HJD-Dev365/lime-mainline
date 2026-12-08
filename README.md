@@ -24,7 +24,7 @@ already work on real hardware.
 | Boot postmarketOS / Nura | ✅ | openrc, UFS, USB CDC-NCM networking + SSH (`user@172.16.42.1`, password `147147`) |
 | Display | ✅ | NT36672D Xinli v2 panel + PM6125 LPG backlight; panel/msm are loaded ~20 s after boot to avoid a DSI command-DMA timeout |
 | **Touchscreen** (Novatek NT36672A, SPI) | ✅ | Two root causes found and fixed: GENI SPI silently drops tx-only transfers (all writes are full-duplex), and re-selecting the xdata page inside the IRQ handler corrupts the event stream. Coordinates verified on all corners |
-| GPU / hardware acceleration | ✅ | freedreno **FD610** (Adreno 610), Phosh renders via GLES2 on the msm DRM driver |
+| GPU / hardware acceleration | 🟡 | freedreno **FD610** (Adreno 610); works on most boots, but the Adreno/GMU bring-up is **flaky** (`adreno_idle timeout … gpu hw init failed -22`, `gpucc sync_state pending due to 596a000.gmu`). `run-phosh.sh` now sets `WLR_RENDERER_ALLOW_SOFTWARE=1` so Phosh falls back to pixman instead of failing to start |
 | **Phosh graphical desktop** | ✅ | autologin via greetd; compositor forced onto the msm DRM card (simpledrm disappears on hand-off) |
 | On-screen keyboard | ✅ | `phosh-osk-stevia` + missing D-Bus service file supplied; web-content workaround via "显示键盘" helper |
 | Wi-Fi (WCN3990) | 🟡 | WPA2 networks work (school/campus captive portals work through Epiphany); WPA3-only hotspots are rejected by the ath10k/WCN3990 firmware (SAE) |
