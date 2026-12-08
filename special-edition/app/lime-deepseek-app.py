@@ -102,6 +102,27 @@ class Window(Gtk.ApplicationWindow):
         settings.set_enable_javascript(True)
         settings.set_enable_smooth_scrolling(True)
 
+        # Auto show/hide the Phosh OSK.  GTK4 on this image only has the
+        # ibus/uim IM modules, so WebKit never triggers Wayland text-input;
+        # bridge focus events from the page to the OSK via D-Bus.
+        manager = self.web.get_user_content_manager()
+        manager.register_script_message_handler("limeOsk")
+        manager.connect("script-message-received::limeOsk",
+                        self._on_osk_message)
+
+        def _focus_source(tag):
+            return ("(function(){document.addEventListener('%s',function(e){"
+                    "var t=e.target;var ok=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable);"
+                    "var h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.limeOsk;"
+                    "if(ok&&h)h.postMessage('show');},true);"
+                    "document.addEventListener('focusout',function(){"
+                    "var h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.limeOsk;"
+                    "if(h)h.postMessage('hide');},true);})();" % tag)
+        script = WebKit.UserScript.new(
+            _focus_source("focusin"), WebKit.UserContentInjectedFrames.ALL_FRAMES,
+            WebKit.UserScriptInjectionTime.END, None, None)
+        manager.add_script(script)
+
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         toolbar.set_margin_top(4)
@@ -142,6 +163,18 @@ class Window(Gtk.ApplicationWindow):
             self.web.connect("load-changed", on_load)
 
         self.set_child(root)
+
+    def _on_osk_message(self, _manager, js_value):
+        try:
+            msg = js_value.to_string()
+        except Exception:  # noqa: BLE001
+            msg = "show"
+        action = "hide" if msg == "hide" else "show"
+        try:
+            subprocess.Popen(["/usr/local/bin/show-keyboard.sh", action],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception:  # noqa: BLE001
+            pass
 
     def _inject(self, _button, script):
         self.web.evaluate_javascript(script, -1, None, None, None, None, None)
