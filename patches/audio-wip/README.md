@@ -247,3 +247,39 @@ wsa-dai-link {
 2. lime DTS 增加 `&i2c1` WSA 节点（reg 0x07，mclk LPI18，powerdown LPI106）
    与 `WSA Playback` DAI link（RX_CODEC_DMA_RX_1 + wcd937x/rxmacro）。
 3. 重编 DTB + 模块，加载后 `aplay` 测试扬声器；麦克风走 patch 12 的 VA 采集。
+
+## 2026-12-08 第二轮诊断（DSP 全链路确认）
+
+把所有环节日志打开后，逐项验证播放时主机侧全部成功：
+
+```
+routing mixer RX_CODEC_DMA_RX_0 Audio Mixer MultiMedia1: be_id=113 port_id=113 val=1
+q6asm_dai_prepare: session_id=1 link_id=0 stream=0
+q6dma_hw_params: dai_id=0x71 rate=48000 ch=2 bw=16
+q6afe_port_start: port_id=0xb030 cfg_type=0x102b8  -> AFE port 0x71 started
+q6adm_open: port_id=113 path=1 topo=0x10312 ret=249(成功)
+q6adm_matrix_map: path=1 num_copps=1 port0=113 copp0=0 session=1  (无错误输出)
+rx_macro_hw_params: dai_id=0 rate=48000 ch=2 bw=16
+wcd937x_codec_hw_params: rate=48000 ch=2 stream=0
+ASM OPEN_WRITE_V3 / RUN 均 status=0
+```
+
+但 DSP 仍然**不消费数据**：播放期间无 WRITE_DONE，只有 STOP 后一次性返回
+全部 buffer（status=1）。用大 buffer（1s）重试结果相同，排除启动延迟。
+
+结论：主机侧 ASoC/Q6 命令链已全部走通（AFE 端口启动、ADM 路由、codec/macro
+DAI 配置均成功 ACK），问题在 **DSP 侧该 AFE 端口没有真正流动数据**。
+下一步方向：
+1. 对比 vendor 内核 AFE_PORT_CMD_DEVICE_START 的实际下发字节（vendor 可能用
+   不同的 start payload/顺序，例如先 COPP 后 AFE start）；
+2. 检查 bengal ADSP 固件对 CDC DMA 端口是否需要额外参数
+   （如 codec_dma_type / port mode / AFE_API_VERSION 变体）；
+3. WSA 扬声器路径（v3 系列）仍是最接近可用的目标：芯片 I2C 无应答的供电
+   问题需先解决（已确认 SD_N=TLMM106 高电平使能、MCLK=LPI18 复用正确）。
+
+### 复现用的调试模块（设备上已安装，带 dev_info 输出）
+
+- q6afe.ko / q6afe-dai.ko / q6asm-dai.ko / q6adm.ko / q6routing.ko：
+  打印 AFE 端口启动、ADM 打开/矩阵映射、ASM 会话与触发
+- lpass-rx-macro.ko / wcd937x.ko：打印 DAI hw_params 与 mute 回调
+- 加载脚本 `/usr/local/bin/load-audio.sh`
