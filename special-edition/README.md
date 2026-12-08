@@ -133,9 +133,13 @@ sudo lime-oc-ctl restore
 套在 WebView 里。本分支把它做成 **postmarketOS/Phosh 上的图形化应用**：
 
 - 内置官方静态构建（v0.1.4，`app/chat-demo/`）
-- `app/lime-deepseek`：在 127.0.0.1:8092 起一个仅本机可访问的静态服务，
-  然后用 GNOME Web（Epiphany）**应用模式**打开 —— Phosh 应用列表里会出现
-  “DeepSeek”，窗口和普通应用一样
+- `app/lime-deepseek-app.py`：**原生 GTK4 + WebKitGTK 6.0 窗口**，自带
+  127.0.0.1:8092 的仅本机静态服务；Phosh 应用列表里显示“DeepSeek”，
+  真正的应用窗口（无浏览器界面）
+- 已验证的坑：本机内核无法在 WebKit 的 bubblewrap 沙箱里挂载 /proc，
+  所以启动时设置 `WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1`（与
+  Epiphany 在 run-phosh.sh 里的处理一致）
+- 截图见 `docs/deepseek-app-screenshot.png`
 - API Key 在客户端设置里填写，保存在 WebKit 的站点数据（本机 localStorage）
 - 安装脚本同时把完整 Mozilla CA bundle 装到 `/etc/ssl/certs/ca-certificates.crt`
   （原文件备份为 `.orig-broken`），这样 WebKit 才能用 TLS 连 api.deepseek.com

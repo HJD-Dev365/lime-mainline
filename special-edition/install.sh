@@ -15,7 +15,7 @@ install -Dm644 "$HERE/etc/ca-certificates.crt" /usr/share/lime-ai/ca-certificate
 # Official open-source DeepSeek client (chat-demo) as a graphical app
 rm -rf /usr/share/lime-deepseek
 cp -r "$HERE/app/chat-demo" /usr/share/lime-deepseek
-install -Dm755 "$HERE/app/lime-deepseek" /usr/local/bin/lime-deepseek
+install -Dm755 "$HERE/app/lime-deepseek-app.py" /usr/local/bin/lime-deepseek
 install -Dm644 "$HERE/app/io.github.deepseek.ChatDemo.desktop" \
 	/usr/share/applications/io.github.deepseek.ChatDemo.desktop
 install -Dm644 "$HERE/app/io.github.deepseek.ChatDemo.svg" \
