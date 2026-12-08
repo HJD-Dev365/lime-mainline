@@ -1,9 +1,18 @@
-# Display backlight: TI LM36923 over I2C1 (2026-12-08)
+# Display backlight: TI LM36923 over I2C1 — WORKING (2026-12-08)
 
-## Finding
+## Result
 
-The device backlight is **not** driven by the PM6125 LPG PWM.  The vendor DTB
-contains an I2C node:
+Backlight is fully controllable on the pmOS 7.2.3 kernel.  Confirmed on
+hardware by the device owner: sweeping brightness changes the panel
+brightness.
+
+- `/sys/class/backlight/backlight` (max 255, default 190)
+- `/sys/class/leds/lm36923:backlight` (raw LED interface)
+- Modules `leds-lm3692x` + `led_bl` autoload at boot (of modalias)
+
+## Hardware identification
+
+The backlight is **not** the PM6125 LPG PWM.  Vendor DTB has:
 
 ```
 lm36923@36 {
@@ -13,64 +22,68 @@ lm36923@36 {
 ```
 
 on QUP SE1 (`i2c@4a84000`, mainline `i2c1`), next to PM8008, WSA8815 and
-SMB1355.  The upstream `sm6115-xiaomi-lemon.dts` (the global Redmi 9T, same
-board family) already implements exactly this:
+SMB1355.  The upstream `sm6115-xiaomi-lemon.dts` (global Redmi 9T) uses
+exactly this controller.
 
-```
+Previous wrong setup (pwm-backlight on PM6125 LPG, enable GPIO 99) had the
+PWM running with duty changing, GPIO 99 high, yet brightness never changed.
+
+## DTS change (sm6115-xiaomi-lime.dts)
+
+```dts
+/ {
+	backlight: backlight {
+		compatible = "led-backlight";
+		leds = <&led_backlight>;
+		brightness-levels = <255>;
+		default-brightness-level = <190>;
+	};
+};
+
 &i2c1 {
-    status = "okay";
-    lm36923_bl: led-controller@36 {
-        compatible = "ti,lm36923";
-        reg = <0x36>;
-        pinctrl-0 = <&lm3692x_bl_active>;
-        pinctrl-names = "default";
-        enable-gpios = <&tlmm 99 GPIO_ACTIVE_HIGH>;
-        ti,ovp-microvolt = <29000000>;
-        #address-cells = <1>;
-        #size-cells = <0>;
-        led_backlight: led@0 { reg = <0>; label = "backlight"; ... };
-    };
-};
+	status = "okay";
 
-backlight_dsi: backlight-dsi {
-    compatible = "led-backlight";
-    leds = <&led_backlight>;
-    brightness-levels = <255>;
-    default-brightness-level = <190>;
+	led-controller@36 {
+		compatible = "ti,lm36923";
+		reg = <0x36>;
+
+		enable-gpios = <&tlmm 99 GPIO_ACTIVE_HIGH>;
+		ti,ovp-microvolt = <29000000>;
+
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		led_backlight: led@0 {
+			reg = <0>;
+			label = "backlight";
+			linux,default-trigger = "backlight";
+		};
+	};
 };
 ```
 
-Symptom with the previous (wrong) pwm-backlight setup: the PWM was running
-(verified in /sys/kernel/debug/pwm: enabled, duty changing 0..100%), TLMM
-GPIO 99 was high, but panel brightness never changed -> PWM path is not
-wired on this board.
+**Important:** the `led_backlight` label must be on the `led@0` child, not on
+`led-controller@36` — `led-backlight` resolves `leds` via the LED class
+device's OF node, and pointing at the controller node makes the backlight
+driver defer forever (panel then also fails to probe -> white screen).
 
-## DTS change made (sm6115-xiaomi-lime.dts)
-
-- removed `pwm-backlight` + `pm6125_lpg` enable
-- added `led-backlight` node referencing `led_backlight`
-- added `&i2c1` with `ti,lm36923` at 0x36, `enable-gpios = <&tlmm 99>`,
-  `ti,ovp-microvolt = <29000000>`, child `led@0 { reg = <0>; label =
-  "backlight"; linux,default-trigger = "backlight"; }`
-
-## Modules
-
-Kernel config of the shipped 7.2.3 kernel lacks these; built as modules
-against the running config and installed into `/lib/modules/7.2.3-sm61x5`:
+## Modules (built against the shipped 7.2.3 config)
 
 - `CONFIG_LEDS_LM3692X=m`  -> `leds-lm3692x.ko`
 - `CONFIG_BACKLIGHT_LED=m` -> `led_bl.ko`
 
-## Status / blockers
+Both installed in `/lib/modules/7.2.3-sm61x5/kernel/...`, `depmod -a` run,
+and they autoload at boot.
 
-The new DTB image (`pmos-boot-backlight-lm36923-v2.img`) was prepared but
-flashing by `dd` to `/dev/sde49` from the running system hung (UFS write
-I/O blocked; sync/reboot then stuck - had to hard power cycle).  Flash it
-with **fastboot** instead:
+## Boot image
 
-```
-fastboot flash boot pmos-boot-backlight-lm36923-v2.img
-```
+`pmos-boot-backlight-lm36923-v3.img` (7.2.3 kernel + fixed DTB + original
+ramdisk) is the working image.
 
-Then: `modprobe led_bl leds-lm3692x`, check
-`/sys/class/backlight/backlight/max_brightness` == 255 and sweep brightness.
+## Flashing notes
+
+- Do **not** `dd` to `/dev/sde49` while the system is shutting down/hung
+  (previous hang: dd+sync blocked because OpenRC was already in `shutdown`
+  runlevel; had to hard power cycle).  Prefer `fastboot flash boot`.
+- From a healthy running system `dd if=... of=/dev/sde49 bs=4M conv=fsync`
+  worked fine.

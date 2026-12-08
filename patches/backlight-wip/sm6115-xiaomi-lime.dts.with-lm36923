@@ -134,7 +134,7 @@
 &i2c1 {
 	status = "okay";
 
-	led_backlight: led-controller@36 {
+	led-controller@36 {
 		compatible = "ti,lm36923";
 		reg = <0x36>;
 
@@ -144,7 +144,7 @@
 		#address-cells = <1>;
 		#size-cells = <0>;
 
-		led@0 {
+		led_backlight: led@0 {
 			reg = <0>;
 			label = "backlight";
 			linux,default-trigger = "backlight";
