@@ -51,12 +51,22 @@ def ensure_server():
 class Window(Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="DeepSeek")
-        self.set_default_size(420, 800)
+        self.set_default_size(432, 800)
+        self.maximize()
         self.web = WebKit.WebView()
         settings = self.web.get_settings()
         settings.set_enable_javascript(True)
         settings.set_enable_smooth_scrolling(True)
         self.web.load_uri(URL)
+        # Optional debug hook: LIME_DS_JS="<js>" is evaluated after load, used
+        # by the maintainer to screenshot/verify UI states remotely.
+        script = os.environ.get("LIME_DS_JS")
+        if script:
+            def on_load(web, event):
+                if event == WebKit.LoadEvent.FINISHED:
+                    web.evaluate_javascript(
+                        script, -1, None, None, None, None, None)
+            self.web.connect("load-changed", on_load)
         self.set_child(self.web)
 
 
