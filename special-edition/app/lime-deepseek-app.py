@@ -48,18 +48,91 @@ def ensure_server():
     return proc
 
 
+JS_OPEN_SETTINGS = """
+(() => {
+  const pick = (re) => [...document.querySelectorAll('button')]
+    .filter((b) => re.test(b.textContent + ' ' + (b.getAttribute('aria-label') || '')))
+    .pop();
+  const gear = pick(/设置|Settings/);
+  if (gear) { gear.click(); return 'ok'; }
+  const menu = [...document.querySelectorAll('button')].find(
+    (b) => /menu|菜单/i.test((b.getAttribute('aria-label') || '') + ' ' + b.textContent));
+  if (menu) {
+    menu.click();
+    setTimeout(() => {
+      const g = [...document.querySelectorAll('button')]
+        .find((b) => /设置|Settings/.test(b.textContent + ' ' +
+                 (b.getAttribute('aria-label') || '')));
+      if (g) g.click();
+    }, 400);
+    return 'menu';
+  }
+  return 'notfound';
+})()
+"""
+
+JS_CHECK_CONNECTION = """
+(() => {
+  const pick = (re) => [...document.querySelectorAll('button')]
+    .filter((b) => re.test(b.textContent + ' ' + (b.getAttribute('aria-label') || '')))
+    .pop();
+  const gear = pick(/设置|Settings/);
+  if (gear) gear.click();
+  setTimeout(() => {
+    const dataTab = pick(/数据管理|Data/);
+    if (dataTab) dataTab.click();
+    setTimeout(() => {
+      const check = [...document.querySelectorAll('button')]
+        .find((b) => /检查连接|Check connection/.test(b.textContent));
+      if (check) check.click();
+    }, 500);
+  }, 500);
+})()
+"""
+
+
 class Window(Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="DeepSeek")
         self.set_default_size(432, 800)
         self.maximize()
+
         self.web = WebKit.WebView()
         settings = self.web.get_settings()
         settings.set_enable_javascript(True)
         settings.set_enable_smooth_scrolling(True)
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        toolbar.set_margin_top(4)
+        toolbar.set_margin_bottom(4)
+        toolbar.set_margin_start(8)
+        toolbar.set_margin_end(8)
+
+        btn_settings = Gtk.Button(label="⚙ 设置")
+        btn_settings.set_tooltip_text("打开设置（语言 / 模型 / API Key）")
+        btn_settings.connect("clicked", self._inject, JS_OPEN_SETTINGS)
+        btn_check = Gtk.Button(label="检查连接")
+        btn_check.set_tooltip_text("测试 API Key 与 api.deepseek.com 的连通性")
+        btn_check.connect("clicked", self._inject, JS_CHECK_CONNECTION)
+        btn_reload = Gtk.Button.new_from_icon_name("view-refresh-symbolic")
+        btn_reload.set_tooltip_text("重新加载")
+        btn_reload.connect("clicked", lambda _b: self.web.reload())
+
+        title = Gtk.Label(label="DeepSeek 特供版")
+        title.set_hexpand(True)
+        title.set_xalign(0)
+        toolbar.append(title)
+        toolbar.append(btn_settings)
+        toolbar.append(btn_check)
+        toolbar.append(btn_reload)
+        root.append(toolbar)
+        root.append(self.web)
+        self.web.set_vexpand(True)
+
         self.web.load_uri(URL)
-        # Optional debug hook: LIME_DS_JS="<js>" is evaluated after load, used
-        # by the maintainer to screenshot/verify UI states remotely.
+
+        # Optional debug hook: LIME_DS_JS="<js>" is evaluated after load.
         script = os.environ.get("LIME_DS_JS")
         if script:
             def on_load(web, event):
@@ -67,7 +140,11 @@ class Window(Gtk.ApplicationWindow):
                     web.evaluate_javascript(
                         script, -1, None, None, None, None, None)
             self.web.connect("load-changed", on_load)
-        self.set_child(self.web)
+
+        self.set_child(root)
+
+    def _inject(self, _button, script):
+        self.web.evaluate_javascript(script, -1, None, None, None, None, None)
 
 
 class App(Gtk.Application):
