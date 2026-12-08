@@ -27,6 +27,8 @@ from gi.repository import Gtk, WebKit  # noqa: E402
 ROOT = "/usr/share/lime-deepseek"
 PORT = 8092
 URL = f"http://127.0.0.1:{PORT}/"
+ASSISTANT_URL = URL + "assistant.html"
+AI_PORT = 8093
 
 
 def port_open(port):
@@ -35,17 +37,23 @@ def port_open(port):
         return s.connect_ex(("127.0.0.1", port)) == 0
 
 
-def ensure_server():
-    if port_open(PORT):
+def ensure_server(port=PORT, argv=None, cwd=None):
+    if port_open(port):
         return None
     proc = subprocess.Popen(
-        [sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"],
-        cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    for _ in range(50):
-        if port_open(PORT):
+        argv or [sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1"],
+        cwd=cwd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(60):
+        if port_open(port):
             break
         time.sleep(0.1)
     return proc
+
+
+def ensure_ai_server():
+    return ensure_server(
+        AI_PORT,
+        argv=[sys.executable, "/usr/local/lib/lime-ai-server.py", str(AI_PORT)])
 
 
 JS_OPEN_SETTINGS = """
@@ -124,26 +132,35 @@ class Window(Gtk.ApplicationWindow):
         manager.add_script(script)
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
         toolbar.set_margin_top(4)
         toolbar.set_margin_bottom(4)
-        toolbar.set_margin_start(8)
-        toolbar.set_margin_end(8)
+        toolbar.set_margin_start(4)
+        toolbar.set_margin_end(4)
 
-        btn_settings = Gtk.Button(label="⚙ 设置")
+        btn_settings = Gtk.Button.new_from_icon_name("emblem-system-symbolic")
         btn_settings.set_tooltip_text("打开设置（语言 / 模型 / API Key）")
         btn_settings.connect("clicked", self._inject, JS_OPEN_SETTINGS)
-        btn_check = Gtk.Button(label="检查连接")
+        btn_check = Gtk.Button(label="检查")
         btn_check.set_tooltip_text("测试 API Key 与 api.deepseek.com 的连通性")
         btn_check.connect("clicked", self._inject, JS_CHECK_CONNECTION)
         btn_reload = Gtk.Button.new_from_icon_name("view-refresh-symbolic")
         btn_reload.set_tooltip_text("重新加载")
         btn_reload.connect("clicked", lambda _b: self.web.reload())
 
-        title = Gtk.Label(label="DeepSeek 特供版")
+        btn_chat = Gtk.Button(label="对话")
+        btn_chat.set_tooltip_text("官方 DeepSeek 对话")
+        btn_chat.connect("clicked", lambda _b: self.web.load_uri(URL))
+        btn_ai = Gtk.Button(label="AI 助手")
+        btn_ai.set_tooltip_text("内嵌的手机控制助手（查询/操作本机）")
+        btn_ai.connect("clicked", lambda _b: self.web.load_uri(ASSISTANT_URL))
+
+        title = Gtk.Label()
         title.set_hexpand(True)
         title.set_xalign(0)
         toolbar.append(title)
+        toolbar.append(btn_chat)
+        toolbar.append(btn_ai)
         toolbar.append(btn_settings)
         toolbar.append(btn_check)
         toolbar.append(btn_reload)
@@ -188,6 +205,7 @@ class App(Gtk.Application):
     def do_startup(self):
         Gtk.Application.do_startup(self)
         self.server = ensure_server()
+        self.ai_server = ensure_ai_server()
 
     def do_activate(self):
         win = Window(self)

@@ -17,6 +17,8 @@ rm -rf /usr/share/lime-deepseek
 cp -r "$HERE/app/chat-demo" /usr/share/lime-deepseek
 install -Dm755 "$HERE/app/lime-deepseek-app.py" /usr/local/bin/lime-deepseek
 install -Dm755 "$HERE/app/show-keyboard.sh" /usr/local/bin/show-keyboard.sh
+install -Dm755 "$HERE/app/lime-ai-server.py" /usr/local/lib/lime-ai-server.py
+install -Dm644 "$HERE/app/assistant.html" /usr/share/lime-deepseek/assistant.html
 install -Dm644 "$HERE/app/io.github.deepseek.ChatDemo.desktop" \
 	/usr/share/applications/io.github.deepseek.ChatDemo.desktop
 install -Dm644 "$HERE/app/io.github.deepseek.ChatDemo.svg" \

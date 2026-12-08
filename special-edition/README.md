@@ -146,8 +146,25 @@ sudo lime-oc-ctl restore
 - 卸载：删除 `/usr/share/lime-deepseek`、`/usr/local/bin/lime-deepseek`、
   桌面项与图标
 
-> 说明：对话客户端本身是官方 MIT 开源代码；“AI 操作手机”是另外的
-> “Lime AI 助手”应用，属于特供版功能（普通版不包含，有争议）。
+> 说明：对话客户端本身是官方 MIT 开源代码；“AI 操作手机”已**内嵌进本应用**
+> （顶栏「AI 助手」按钮），属于特供版功能（普通版不包含，有争议）。
+
+### AI 助手已合并进 DeepSeek 应用
+
+同一个窗口内有两个页面，用顶栏按钮切换：
+
+- **对话**：官方 DeepSeek 客户端（`app/chat-demo/`，本地 127.0.0.1:8092 服务）
+- **AI 助手**：`app/assistant.html`（内嵌页面）+ `app/lime-ai-server.py`
+  （本地后端 127.0.0.1:8093，仅监听 loopback，带 CORS 供页面调用）
+  - 查询设备状态（CPU/GPU/电池/温度/显示/网络/存储/蓝牙）
+  - 受控操作：调亮度、CPU 档位、GPU 上限、打开应用、截图
+  - 修改类操作在页面内弹窗确认（不依赖 WebKit 原生 confirm）
+  - 快速按钮：查看设备状态 / 调亮度 150 / CPU 性能模式 / 截屏
+  - 顶栏「检查」按钮仍可校验 DeepSeek API Key
+- 截图：`docs/deepseek-ai-merged.png`
+
+后端随应用自动启动（包装器检查 8093 端口，未启动则拉起
+`/usr/local/lib/lime-ai-server.py`）。
 
 ## 文件
 
