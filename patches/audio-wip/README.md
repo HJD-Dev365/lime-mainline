@@ -316,3 +316,14 @@ AFE CDC-DMA 端口的处理/命令细节上。
    需要另找 vendor 内核源码/Android boot 镜像反汇编）；
 4. 用已知可工作的 sm8250 上游设备做同样测试，确认 mainline Q6 路径
    本身是否在这些固件上验证过。
+
+## 2026-12-08 第四轮（ASM stream mode 试验）
+
+试过把 q6asm-dai 的 ASM/ADM stream mode 从 LOW_LATENCY_PCM_MODE(1) 改为
+LEGACY_PCM_MODE(0)：行为完全相同（播放期间无 WRITE_DONE，STOP 后 4 个
+buffer 以 status=1 退回，aplay EIO）。已恢复为上游默认 LOW_LATENCY。
+
+补充事实：vendor 内核音频源码（techpack/audio）不在 MiCode 开源仓库里
+（仓库中 techpack 只有 camera/display/video/stub），所以无法直接 diff
+vendor 的 AFE 启动序列；下一步要么找第三方 vendor 内核镜像反汇编，
+要么在上游找到一台已知音频可用的 sm8250/sm6115 设备做对照实验。
