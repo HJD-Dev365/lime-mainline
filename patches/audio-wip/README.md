@@ -166,3 +166,84 @@ digital node had `qcom,wsa-analog-clk-gpio` + `qcom,wsa-analog-reset-gpio`
 (phandles 0x3bd/0x411) - those pins need to be identified from the vendor
 DTB (TLMM/lpass_tlmm) and modeled as `mclk-gpios`/`powerdown-gpios` for
 the mainline driver.
+
+## 2026-12-08 音频诊断进展（会话延续）
+
+### 复现与定位
+
+加载完整模块栈（脚本 `/usr/local/bin/load-audio.sh`）后声卡正常注册，路由
+`RX_CODEC_DMA_RX_0 Audio Mixer MultiMedia1` 可打开，但 `aplay` 仍报
+`write error: I/O error`。加日志（q6afe/q6afe-dai/q6asm-dai）后确认：
+
+```
+q6dma_hw_params: dai_id=0x71 rate=48000 ch=2 bw=16
+q6afe_port_start: port_id=0xb030 cfg_type=0x102b8     <- AFE 端口启动成功
+AFE port 0x71 started
+ASM cb OPEN_WRITE_V3 / RUN 均 status=0
+q6asm_dai_trigger cmd=1(START) ret=0 queued=24960 started=1
+[0.58s 后] q6asm_dai_trigger cmd=0(STOP) ... (aplay 已报错退出)
+ASM cb 0x10d99(WRITE_DONE) x4 status=0x1   <- 只在 STOP 之后一次性返回
+```
+
+结论：**DSP 收下 4 个 buffer 后不推进**，直到停止/EOS 才把 buffer 全部退回
+（status=1），所以 `pcm_write` 等不到周期回调而报 EIO。也就是说我们按
+sm8250 模板加的那条 WCD937x 耳机链路（`RX_CODEC_DMA_RX_0`）在 bengal 上
+并没有真正把数据送到 codec。
+
+### 正确路径：上游 v3 系列（WSA8815 I2C 模拟模式）
+
+已从 lore 抓取完整 12 补丁系列
+（"qrb4210-rb2: add wsa audio playback and capture support", v3, 2025-05-22）：
+`upstream-v3-12/`（00 封面 + 01..12 补丁）。
+
+关键信息（patch 10/11）：
+
+```dts
+&i2c1 {
+    wsa881x: amplifier@f {
+        compatible = "qcom,wsa8815";
+        reg = <0x0f>;                    /* digital I2C address */
+        clocks = <&q6afecc LPASS_CLK_ID_MCLK_2 LPASS_CLK_ATTRIBUTE_COUPLE_NO>;
+        powerdown-gpios = <&lpass_tlmm 16 GPIO_ACTIVE_LOW>;
+        mclk-gpios = <&lpass_tlmm 18 GPIO_ACTIVE_HIGH>;
+        sound-name-prefix = "SpkrMono";
+        #sound-dai-cells = <0>;
+    };
+};
+/* sound card */
+audio-routing = "IN3_AUX", "AUX_OUT", "SpkrMono WSA_IN", "AUX";
+wsa-dai-link {
+    link-name = "WSA Playback";
+    codec { sound-dai = <&wsa881x>, <&wcd937x 0>, <&swr1 3>, <&rxmacro 1>; };
+    cpu { sound-dai = <&q6afedai RX_CODEC_DMA_RX_1>; };
+    platform { sound-dai = <&q6routing>; };
+};
+```
+
+### lime 与 rb2 的差异（重要）
+
+原厂 lime DTB（`/tmp/fdt.dts`）：
+
+- WSA digital node `wsa881x-i2c-codec@e`（disabled），analog node
+  `wsa881x-i2c-codec@44`（enabled）：**digital 8-bit 0x0e / analog 8-bit 0x44**
+  → 7-bit: **0x07 / 0x22**，偏移 0x1b（7-bit）。
+- 上游驱动固定 `I2C_ANALOG_OFFSET=0x36`（rb2 的 7-bit 0x0f→0x45 配对），
+  与 lime 的 0x1b 偏移**不一致** → backport 时要让 analog 地址可配
+  （例如 DT 属性 `qcom,analog-i2c-addr = <0x22>`）。
+- lime 的 MCLK/analog-clk gpio = **LPI GPIO18**（与上游一致），
+  analog-reset/powerdown = **LPI GPIO106**（vendor msm_cdc_pinctrl@106）。
+
+### 已完成
+
+- v3 patch 05/06 已套到 7.2.3 源码并修正 7.x API 差异：
+  - `snd_soc_kcontrol_component()` → `snd_soc_dapm_kcontrol_to_component()`
+  - `wsa881x_priv.driver` 改为可写指针（`devm_kmemdup` 副本）
+- **`snd-soc-wsa881x-common.ko` 与 `snd-soc-wsa881x-i2c.ko` 编译成功**
+  （源码备份在 `backport-7.2.3/`）。
+
+### 下一步（待续）
+
+1. 给 wsa881x-i2c 增加可选 DT 属性指定 analog I2C 地址，lime 用 0x22。
+2. lime DTS 增加 `&i2c1` WSA 节点（reg 0x07，mclk LPI18，powerdown LPI106）
+   与 `WSA Playback` DAI link（RX_CODEC_DMA_RX_1 + wcd937x/rxmacro）。
+3. 重编 DTB + 模块，加载后 `aplay` 测试扬声器；麦克风走 patch 12 的 VA 采集。
