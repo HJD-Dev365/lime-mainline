@@ -126,10 +126,29 @@ sudo lime-oc-ctl restore
 
 > ⚠️ 让 AI 操作设备可能导致误操作/隐私风险，本功能默认不进入普通版。
 
+## 图形化 DeepSeek 客户端（官方开源 chat-demo，MIT）
+
+官方开源了对话客户端前端 **deepseek-ai/chat-demo**
+（<https://github.com/deepseek-ai/chat-demo>，MIT），社区的 Android APK 就是把它
+套在 WebView 里。本分支把它做成 **postmarketOS/Phosh 上的图形化应用**：
+
+- 内置官方静态构建（v0.1.4，`app/chat-demo/`）
+- `app/lime-deepseek`：在 127.0.0.1:8092 起一个仅本机可访问的静态服务，
+  然后用 GNOME Web（Epiphany）**应用模式**打开 —— Phosh 应用列表里会出现
+  “DeepSeek”，窗口和普通应用一样
+- API Key 在客户端设置里填写，保存在 WebKit 的站点数据（本机 localStorage）
+- 安装脚本同时把完整 Mozilla CA bundle 装到 `/etc/ssl/certs/ca-certificates.crt`
+  （原文件备份为 `.orig-broken`），这样 WebKit 才能用 TLS 连 api.deepseek.com
+- 卸载：删除 `/usr/share/lime-deepseek`、`/usr/local/bin/lime-deepseek`、
+  桌面项与图标
+
+> 说明：对话客户端本身是官方 MIT 开源代码；“AI 操作手机”是另外的
+> “Lime AI 助手”应用，属于特供版功能（普通版不包含，有争议）。
+
 ## 文件
 
 ```
-app/        应用（OC 调优 + AI 助手）、helper、桌面项、图标、sudoers
+app/        应用（OC 调优 + AI 助手 + 官方 DeepSeek 客户端）、helper、桌面项、图标
 etc/        CA 证书 bundle、udev GPU 钳制规则
 kernel/gpu-oc.patch       GPU OPP 超频补丁
 kernel/diagnostics/       EPSS LUT 诊断模块与 dump（只读研究用）

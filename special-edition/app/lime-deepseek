@@ -1,0 +1,26 @@
+#!/bin/sh
+# Lime Special Edition: run the official open-source DeepSeek chat client
+# (deepseek-ai/chat-demo, MIT) as a native-looking graphical app on Phosh.
+#
+# The client is a static SPA; we serve the bundled files on localhost and open
+# them in GNOME Web (Epiphany) application mode, which gives a normal app
+# window in the Phosh app grid.
+ROOT=/usr/share/lime-deepseek
+PORT=8092
+URL="http://127.0.0.1:$PORT/"
+
+# Start the tiny static server if it is not already running.
+if ! (echo > /dev/tcp/127.0.0.1/$PORT) 2>/dev/null; then
+	( cd "$ROOT" && exec python3 -m http.server "$PORT" --bind 127.0.0.1 \
+		> /tmp/lime-deepseek-http.log 2>&1 ) &
+	sleep 1
+fi
+
+for browser in epiphany gnome-web; do
+	if command -v "$browser" >/dev/null 2>&1; then
+		exec "$browser" --application-mode "$URL"
+	fi
+done
+
+# Fallback: any browser registered for http
+exec xdg-open "$URL"

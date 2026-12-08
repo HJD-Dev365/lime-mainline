@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=DeepSeek
+Comment=DeepSeek 官方开源客户端（chat-demo，MIT）；API Key 在设置里填写
+Exec=/usr/local/bin/lime-deepseek
+Icon=io.github.deepseek.ChatDemo
+Terminal=false
+Categories=Network;Chat;
+StartupNotify=true
