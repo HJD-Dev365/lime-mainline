@@ -35,7 +35,8 @@ install -Dm644 firefox-user.js "$PROFILE/user.js"
 ```
 
 包含：
-- `layout.css.devPixelsPerPx=0.8`：界面缩放到手机宽度（实测可用）
+- `layout.css.devPixelsPerPx=0.95`：界面缩放到手机宽度（0.95 是实测最大不溢出值；
+  0.8 更小更保险，1.0 会超出屏幕右侧被裁）
 - `security.sandbox.content.level=0`：本移植内核下 bwrap 无法挂载 /proc，
   关闭内容沙箱（Firefox 会显示一条安全提示条，属正常）
 - `widget.wayland-text-input-v1/v3.enabled=true`：尝试启用 Wayland 输入法
