@@ -1,0 +1,3 @@
+# Lime Special Edition: allow the desktop user to run the tuning helper
+# without a password.  Only the helper itself is allowed.
+user ALL=(root) NOPASSWD: /usr/local/sbin/lime-oc-ctl

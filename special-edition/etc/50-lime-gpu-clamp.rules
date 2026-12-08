@@ -1,0 +1,5 @@
+# Lime Special Edition: keep the GPU at stock max at probe time.
+# The 980/1050 MHz OPPs must not be the devfreq default at Adreno init,
+# otherwise GPU init hangs on this speed bin.  The tuning app can raise the
+# limit after boot.
+SUBSYSTEM=="devfreq", KERNEL=="5900000.gpu", ACTION=="add", RUN+="/bin/sh -c 'sleep 0.2; echo 950000000 > /sys/class/devfreq/5900000.gpu/max_freq'"

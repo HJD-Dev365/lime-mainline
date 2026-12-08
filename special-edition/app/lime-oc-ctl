@@ -1,0 +1,82 @@
+#!/bin/sh
+# lime-oc-ctl: privileged helper for the Lime Special Edition (OC) app.
+# Only this script is allowed via sudoers NOPASSWD for the desktop user.
+# WARNING: These settings can overheat or damage the device.
+set -e
+
+CPU=/sys/devices/system/cpu/cpufreq
+GPU=/sys/class/devfreq/5900000.gpu
+
+STOCK_LITTLE_MAX=1804800
+STOCK_BIG_MAX=2016000
+STOCK_MIN=300000
+STOCK_GPU_MAX=950000000
+
+usage() {
+	echo "usage: $0 status | cpu <gov> <min> <max> | gpu <gov> <max> | restore | presets"
+	exit 1
+}
+
+cpu_all() {
+	# $1 governor, $2 min, $3 max
+	for p in "$CPU"/policy*; do
+		[ -d "$p" ] || continue
+		echo "$1" > "$p/scaling_governor" 2>/dev/null || true
+		echo "$2" > "$p/scaling_min_freq" 2>/dev/null || true
+		echo "$3" > "$p/scaling_max_freq" 2>/dev/null || true
+	done
+}
+
+gpu_set() {
+	# $1 governor, $2 max
+	[ -d "$GPU" ] || { echo "gpu devfreq not found" >&2; exit 2; }
+	echo "$2" > "$GPU/max_freq"
+	echo "$1" > "$GPU/governor"
+}
+
+status() {
+	echo "cpu:"
+	for p in "$CPU"/policy*; do
+		[ -d "$p" ] || continue
+		printf '  %s gov=%s min=%s max=%s cur=%s\n' \
+			"$(basename "$p")" \
+			"$(cat "$p/scaling_governor")" \
+			"$(cat "$p/scaling_min_freq")" \
+			"$(cat "$p/scaling_max_freq")" \
+			"$(cat "$p/scaling_cur_freq" 2>/dev/null || echo ?)"
+	done
+	echo "gpu:"
+	if [ -d "$GPU" ]; then
+		printf '  gov=%s min=%s max=%s cur=%s avail=%s\n' \
+			"$(cat "$GPU/governor")" \
+			"$(cat "$GPU/min_freq")" \
+			"$(cat "$GPU/max_freq")" \
+			"$(cat "$GPU/cur_freq")" \
+			"$(cat "$GPU/available_frequencies")"
+	fi
+}
+
+case "$1" in
+	status) status ;;
+	restore)
+		cpu_all schedutil "$STOCK_MIN" "$STOCK_BIG_MAX"
+		# per-policy max: little smaller
+		echo "$STOCK_MIN" > "$CPU/policy0/scaling_min_freq"
+		echo "$STOCK_LITTLE_MAX" > "$CPU/policy0/scaling_max_freq"
+		echo "$STOCK_MIN" > "$CPU/policy4/scaling_min_freq"
+		echo "$STOCK_BIG_MAX" > "$CPU/policy4/scaling_max_freq"
+		gpu_set simple_ondemand "$STOCK_GPU_MAX"
+		echo "restored stock settings"
+		;;
+	cpu)
+		[ $# -eq 4 ] || usage
+		cpu_all "$2" "$3" "$4"
+		echo "cpu set: governor=$2 min=$3 max=$4"
+		;;
+	gpu)
+		[ $# -eq 3 ] || usage
+		gpu_set "$2" "$3"
+		echo "gpu set: governor=$2 max=$3"
+		;;
+	*) usage ;;
+esac

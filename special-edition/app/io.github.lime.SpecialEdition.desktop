@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Lime 特供版
+Comment=CPU/GPU 性能与超频控制（可能损坏设备）
+Exec=/usr/local/bin/lime-oc
+Icon=io.github.lime.SpecialEdition
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true
