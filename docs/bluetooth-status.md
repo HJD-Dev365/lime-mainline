@@ -44,3 +44,39 @@ Bluetooth: hci0: QCA TLV with error stat 0x0 rtype 0x4 (0x10)
    - `"qca/crbtfw32.tlv", "qca/crnv32.bin"`
    - `"qca/hmtbtfw20.tlv", "qca/hmtnv20.b112"`（换 NVM 变体）
 3. 每次改 DTB 后重新刷 boot 镜像测试（`apk add bluez` 可用 `bluetoothctl` 验证）。
+
+## 2026-12-08 追加：芯片版本识别 & 自动固件名方案
+
+清空 dmesg 后重新 `modprobe hci_uart`，完整日志：
+
+```
+Bluetooth: hci0: setting up wcn399x
+Bluetooth: hci0: QCA Product ID   :0x0000000f
+Bluetooth: hci0: QCA SOC Version  :0x40070120
+Bluetooth: hci0: QCA ROM Version  :0x00000102
+Bluetooth: hci0: QCA Patch Version:0x00000001
+Bluetooth: hci0: QCA controller version 0x01200102
+Bluetooth: hci0: QCA Downloading qca/hmtnv20.b10f
+Bluetooth: hci0: QCA TLV with error stat 0x0 rtype 0x4 (0x1)
+... (0x10) 循环
+```
+
+**重要发现**：DTS 里写的 `hmtbtfw20.tlv` / `hmtnv20.b10f` 是 **WCN7850 家族的命名**
+（mainline btqca.c：`hmtbtfw` 只用于 QCA_WCN7850；WCN3990/3991/3998 用
+`crbtfw%02x.tlv` + `crnv%02x.bin`，WCN3988 用 `apbtfw`/`apnv`）。所以驱动拿
+vendor 风格文件名去要求 WCN399x 芯片，NVM 被拒绝（result 0x10）。
+
+已改为**删除 DTS 的 `firmware-name` 属性**，让 btqca 按芯片 SOC/ROM 版本
+自动选择 `qca/crbtfwXX.tlv` + `qca/crnvXX.bin`；如果对应文件不存在，驱动会
+回退到 ROM 固件（`No patch/nvm-config found, run with original fw/config`），
+蓝牙仍可能可用。
+
+新 boot 镜像已生成：`pmos-boot-bt-auto.img`（设备重新上线后刷入验证）。
+旧可用镜像：`pmos-boot-audio-v4.img`（fastboot 里 `fastboot flash boot` 可回退）。
+
+## ⚠️ 已知问题：带音频模块的 warm reboot 可能挂起
+
+2026-12-08 有两次 `sudo reboot` 后设备没有正常启动（USB 不枚举 / 落在
+fastboot），需要长按电源键硬重启。怀疑与 ADSP/remoteproc 热重启有关
+（音频模块加载过）。以后刷机测试前建议先 `rmmod` 音频模块或直接
+`fastboot reboot`。
