@@ -101,10 +101,36 @@ sudo lime-oc-ctl restore
 - 超频不改变电压档位（GPU 使用 rpmpd turbo_plus 最高档），硅片电压余量有限。
 - 温度无法从该工具读取/限制；长时间高负载请自行留意机身温度。
 
+## AI 手机助手（特供版独占功能）
+
+普通版不含此功能（有争议），仅存在于本分支。
+
+- `app/lime-ai-app.py`：GTK4/Adw 聊天式 Agent，使用 **DeepSeek Chat
+  Completions API**（function calling）驱动，模型可以直接查询手机状态并对
+  手机执行受控操作（改亮度、CPU 档位、GPU 上限、打开应用、截图）。
+- `app/lime-query`：查询/控制工具层，AI 与人类共用：
+  ```sh
+  lime-query info              # 查询 CPU/GPU/电池/温度/网络…
+  lime-query info cpu battery --json
+  sudo lime-query do set-brightness 120
+  sudo lime-query do set-cpu-preset perf
+  sudo lime-query do set-gpu-limit 950
+  sudo lime-query do screenshot /tmp/s.png
+  ```
+- API Key 在 App 右上角设置，保存在 `~/.config/lime-se/ai.json`（0600）；
+  设备 CA 证书不完整，安装包内附 `ca-certificates.crt` 供 TLS 使用。
+- 所有修改类操作都会先弹窗确认；模型只能调用白名单工具。
+- 设计参考 DeepSeek 开源的 agent 体系
+  （<https://github.com/deepseek-ai/deepseek-harness>），但本实现是
+  postmarketOS/GTK4 上的轻量独立版本（不运行 Node/Web GUI）。
+
+> ⚠️ 让 AI 操作设备可能导致误操作/隐私风险，本功能默认不进入普通版。
+
 ## 文件
 
 ```
-app/        应用、helper、桌面项、图标、sudoers
+app/        应用（OC 调优 + AI 助手）、helper、桌面项、图标、sudoers
+etc/        CA 证书 bundle、udev GPU 钳制规则
 kernel/gpu-oc.patch       GPU OPP 超频补丁
 kernel/diagnostics/       EPSS LUT 诊断模块与 dump（只读研究用）
 install.sh   设备安装脚本

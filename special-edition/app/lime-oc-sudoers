@@ -1,3 +1,4 @@
-# Lime Special Edition: allow the desktop user to run the tuning helper
-# without a password.  Only the helper itself is allowed.
+# Lime Special Edition: allow the desktop user to run the tuning/AI helpers
+# without a password.  Only these two root scripts are allowed.
 user ALL=(root) NOPASSWD: /usr/local/sbin/lime-oc-ctl
+user ALL=(root) NOPASSWD: /usr/local/sbin/lime-query

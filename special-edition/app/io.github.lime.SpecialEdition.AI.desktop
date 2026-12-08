@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Lime AI 助手（特供版）
+Comment=用 DeepSeek API 让 AI 查询/操作手机（可能误操作）
+Exec=/usr/local/bin/lime-ai
+Icon=io.github.lime.SpecialEdition.AI
+Terminal=false
+Categories=Utility;System;
+StartupNotify=true
