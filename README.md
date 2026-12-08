@@ -31,11 +31,29 @@ already work on real hardware.
 | Wi-Fi password dialogs | ✅ | `nm-applet` provides the NetworkManager secret agent Phosh lacks |
 | **Battery indicator** | ✅ | `lime_batt.ko` reads the PMI632 ADC (`vbat_sns`, USB voltage/current) and exposes a standard `power_supply`; UPower/Phosh show percentage and charging state |
 | **About page** (Settings → About) | ✅ | device model, Snapdragon 662 ×8, memory, disk, GPU, kernel, OS — see [docs/ui-battery-about.md](docs/ui-battery-about.md) |
-| Display brightness | ⚠️ | PWM duty follows brightness requests but the panel brightness does not change yet — the real backlight path needs a driver/DTS fix |
+| **Display brightness** | ✅ | TI **LM36923** LED driver on I2C1 (`0x36`, GPIO99 enable): `/sys/class/backlight/backlight` 0–255, works on hardware — see [patches/backlight-wip](patches/backlight-wip) |
 | Boot splash | 🟡 | plymouth `pmos-spin` animation runs; a white simpledrm phase (~15 s) precedes it |
-| Audio | ❌ | not started — WCD9375 codec + SoundWire + machine driver port needed |
-| Camera, sensors, modem/telephony | ❌ | not started |
+| Audio | 🟡 | WCD9375 codec + SoundWire + machine card probe and DSP ASM commands work; DSP does not consume pcm data yet (see [patches/audio-wip](patches/audio-wip)) |
+| Camera | 🟡 | CAMSS pipeline probes (`/dev/media0`, video0-7); sensor drivers (S5KGM2 / OV8856) still missing |
+| Sensors / compass / modem | ❌ | magnetometer lives in Qualcomm SSC (no mainline driver); telephony not started |
 | Stock partition backup | ✅ | boot/dtbo/persist/modemst/fsg/vbmeta dumped with sha512 before flashing |
+
+## 日常应用（普通版预装）
+
+通用版建议预装的常用应用（脚本：[presets/apps-common.sh](presets/apps-common.sh)）：
+
+| 应用 | 包 | 状态 |
+|---|---|---|
+| 日历 | `gnome-calendar` | ✅ 可用 |
+| 天气 | `gnome-weather` | ✅ 可用（需联网） |
+| 录音机 | `gnome-sound-recorder` | 🟡 应用可用，麦克风受 DSP 数据流问题限制 |
+| 相机 | `megapixels` | 🟡 已预装，传感器驱动待完成 |
+| 浏览器 | `firefox` | ✅ aarch64 原生；Edge/Via 为 Android 应用，无 Linux aarch64 版本 |
+| 指南针 | — | ❌ 磁力计在 Qualcomm SSC（ADSP）中，主线无驱动，无法实现 |
+
+```sh
+sudo sh presets/apps-common.sh
+```
 
 ## Download & flash (v0.2)
 
