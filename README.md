@@ -29,6 +29,7 @@ already work on real hardware.
 | On-screen keyboard | ✅ | `phosh-osk-stevia` + missing D-Bus service file supplied; web-content workaround via "显示键盘" helper |
 | Wi-Fi (WCN3990) | 🟡 | WPA2 networks work (school/campus captive portals work through Epiphany); WPA3-only hotspots are rejected by the ath10k/WCN3990 firmware (SAE) |
 | Wi-Fi password dialogs | ✅ | `nm-applet` provides the NetworkManager secret agent Phosh lacks |
+| **Bluetooth** (WCN3990) | ✅ | QCA **wcn399x** over GENI UART3, `hci_uart` serdev driver; the vendor-DTB firmware names (`hmtbtfw20`/`hmtnv20`) are the wrong family (WCN7850 naming), so the driver now auto-selects `qca/crbtfw12.tlv` and falls back to ROM firmware — scanning/pairing works. BD address is still the placeholder `00:00:00:00:5A:AD` — see [docs/bluetooth-status.md](docs/bluetooth-status.md) |
 | **Battery indicator** | ✅ | `lime_batt.ko` reads the PMI632 ADC (`vbat_sns`, USB voltage/current) and exposes a standard `power_supply`; UPower/Phosh show percentage and charging state |
 | **About page** (Settings → About) | ✅ | device model, Snapdragon 662 ×8, memory, disk, GPU, kernel, OS — see [docs/ui-battery-about.md](docs/ui-battery-about.md) |
 | **Display brightness** | ✅ | TI **LM36923** LED driver on I2C1 (`0x36`, GPIO99 enable): `/sys/class/backlight/backlight` 0–255, works on hardware — see [patches/backlight-wip](patches/backlight-wip) |

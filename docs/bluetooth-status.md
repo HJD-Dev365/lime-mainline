@@ -80,3 +80,46 @@ vendor 风格文件名去要求 WCN399x 芯片，NVM 被拒绝（result 0x10）�
 fastboot），需要长按电源键硬重启。怀疑与 ADSP/remoteproc 热重启有关
 （音频模块加载过）。以后刷机测试前建议先 `rmmod` 音频模块或直接
 `fastboot reboot`。
+
+
+## ✅ 2026-12-08 结果：蓝牙工作
+
+去掉 DTS 的 `firmware-name` 后，驱动按芯片版本自动选择固件：
+
+```
+Bluetooth: hci0: setting up wcn399x
+Bluetooth: hci0: QCA SOC Version  :0x40070120
+Bluetooth: hci0: QCA controller version 0x01200102
+Bluetooth: hci0: QCA Downloading qca/crbtfw12.tlv
+bluetooth hci0: Direct firmware load for qca/crbtfw12.tlv failed with error -2
+Bluetooth: hci0: AOSP extensions version v0.96
+Bluetooth: MGMT ver 1.23
+```
+
+缺少 `crbtfw12.tlv`/`crnv12.bin`（rom_ver=0x12）时，驱动**回退到 ROM 固件**，
+控制器仍正常初始化。实测：
+
+```
+$ bluetoothctl show
+Controller 00:00:00:00:5A:AD (public)
+	Manufacturer: 0x001d (29)
+	Version: 0x08 (8)
+	Name: Xiaomi Redmi 9T / Redmi Note 9 4G (lime)
+	Powered: yes
+$ bluetoothctl --timeout 20 scan on
+[NEW] Device 53:65:41:91:C3:47
+[NEW] LE /org/bluez/hci0/dev_...
+...（扫描到大量 BLE/经典设备）
+```
+
+### 已加入设备文件
+
+- `device-files/etc/modules-load.d/lime-bt.conf`：开机自动 `hci_uart` + `btqca`
+- `device-files/apply-device-files.sh` 会安装该文件
+
+### 待完善
+
+1. **BD address 是占位值** `00:00:00:00:5A:AD`，需要从原厂 persist/NV 读取真实 MAC
+   （后续可从 `/persist` 或 bootloader `androidboot.btmacaddr` 注入）；
+2. 找 `qca/crbtfw12.tlv` + `qca/crnv12.bin`（ROM 版本 0x12 的 patch/NVM），可提升
+   兼容性/省电；现阶段 ROM 固件已能扫描。
