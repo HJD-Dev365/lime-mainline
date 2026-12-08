@@ -283,3 +283,36 @@ DAI 配置均成功 ACK），问题在 **DSP 侧该 AFE 端口没有真正流动
   打印 AFE 端口启动、ADM 打开/矩阵映射、ASM 会话与触发
 - lpass-rx-macro.ko / wcd937x.ko：打印 DAI hw_params 与 mute 回调
 - 加载脚本 `/usr/local/bin/load-audio.sh`
+
+## 2026-12-08 第三轮（SWR/时序全验证）
+
+验证 SoundWire 流确实已启用，且时序正确：
+
+```
+qcom_snd_sdw_startup: cpu_dai_id=113
+wcd937x_codec_hw_params: 48000 2ch
+rx_macro_hw_params: 48000 2ch
+sdw_prepare_stream ret=0
+sdw_enable_stream ret=0        <- SWR 已真正跑起来
+q6afe_port_start: port_id=0xb030 -> AFE port 0x71 started
+rx_macro_digital_mute: mute=0 (unmute)
+ASM OPEN_WRITE_V3 / RUN status=0
+[0.6s] STOP -> 4x WRITE_DONE status=1（全部 buffer 退回，播放期间无完成）
+```
+
+录音方向（TX_CODEC_DMA_TX_3，port 0xB037）同样 stall（read error EIO，
+播放期间无 READ_DONE）。因此不是 RX/耳机特有，而是 **DSP 侧 AFE 收发都不动**。
+
+主机侧所有环节（SWR enable、macro、codec、AFE start、ADM open/matrix、
+ASM run、session id 一致性）均已验证成功；剩余差异只可能在 DSP 固件对
+AFE CDC-DMA 端口的处理/命令细节上。
+
+### 后续实验清单（按成本排序）
+
+1. 换 ASM stream mode：`q6asm-dai` open 目前用 LOW_LATENCY_PCM_MODE，
+   试 DEEP_BUFFER_PCM_MODE / 其它 perf mode；
+2. 换 ADM perf_mode（q6routing_stream_open 的 LOW_LATENCY_PCM_MODE）；
+3. 对比 vendor 内核 `techpack/audio`（MiCode 仓库已剔除 audio 目录，
+   需要另找 vendor 内核源码/Android boot 镜像反汇编）；
+4. 用已知可工作的 sm8250 上游设备做同样测试，确认 mainline Q6 路径
+   本身是否在这些固件上验证过。
