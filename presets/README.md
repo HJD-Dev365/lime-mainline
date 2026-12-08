@@ -24,6 +24,34 @@
 - **Edge / Via 浏览器**：二者均为 Android/Windows 应用，aarch64 Linux 上
   没有原生版本。普通版使用 **Firefox**（另可保留 GNOME Web/Epiphany）。
 
+## Firefox 竖屏适配（已应用）
+
+桌面版 Firefox 的界面在 432px 宽的手机竖屏下会溢出屏幕右侧。预置
+`firefox-user.js`（安装到 Firefox profile 的 `user.js`）适配：
+
+```sh
+PROFILE=$(ls -d ~/.config/mozilla/firefox/*.default-release | head -1)
+install -Dm644 firefox-user.js "$PROFILE/user.js"
+```
+
+包含：
+- `layout.css.devPixelsPerPx=0.8`：界面缩放到手机宽度（实测可用）
+- `security.sandbox.content.level=0`：本移植内核下 bwrap 无法挂载 /proc，
+  关闭内容沙箱（Firefox 会显示一条安全提示条，属正常）
+- `widget.wayland-text-input-v1/v3.enabled=true`：尝试启用 Wayland 输入法
+  （见下方“已知限制”第 4 条——本机 Phosh 的自动键盘仍不工作）
+
+## 输入法（屏幕键盘）说明
+
+本移植的 Phosh/phoc 虽然导出了 `zwp_text_input_manager_v3`，但
+**text-input → 屏幕键盘自动弹起链路不工作**（试过 phosh-osk-stevia 与
+squeekboard 均无法自动弹出；已排除外接键盘干扰）。因此：
+
+- **WebKit 壳应用**（DeepSeek、哔哩哔哩、番茄小说）内置了 focus→OSK 桥接，
+  点输入框会自动弹出/收起键盘，体验正常。
+- **原生 GTK 应用**（Firefox、日历、天气等）需要手动点「显示键盘」应用，
+  或后续给 Phosh 修 text-input 集成。
+
 ## 安装
 
 ```sh
