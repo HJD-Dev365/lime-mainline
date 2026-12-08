@@ -39,8 +39,10 @@ if [ -n "$MSM_CARD" ]; then
 else
 	echo "phosh wrapper: WARNING no connected msm DRM card after ${i}s"
 fi
-# Allow wlroots/GTK to fall back to software rendering when the Adreno GPU
-# fails to initialise at boot (known flaky on this port), while still using
-# hardware rendering when it works.
+# Allow wlroots to fall back to software rendering if the Adreno GPU failed
+# to initialise this boot, while still using hardware rendering when it works.
+export WLR_RENDERER=pixman
 export WLR_RENDERER_ALLOW_SOFTWARE=1
+export GSK_RENDERER=cairo
+export LIBGL_ALWAYS_SOFTWARE=1
 exec phosh-session
