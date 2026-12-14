@@ -20,6 +20,7 @@ start_pre() {
 
 depend() {
 	need localmount
+	need dbus
 	need elogind
 	after seatd
 	provide display-manager

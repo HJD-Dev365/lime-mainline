@@ -93,6 +93,9 @@ reboot
 
 See [FLASH-GUIDE-v0.2.md](release/FLASH-GUIDE-v0.2.md) for details and
 [device-files/README.md](device-files/README.md) for what each file does.
+If you re-flash from scratch and end up with a black screen / no Phosh, see
+[docs/reflash-recovery.md](docs/reflash-recovery.md) for the exact recovery
+steps (backlight modules, dbus fix, greetd boot ordering, resize2fs, ...).
 
 ## What was the hard part?
 

@@ -1,0 +1,22 @@
+#!/bin/sh
+# Ensure the Phosh session is started after the msm DRM card exists.
+# (greetd in the default runlevel may start before dbus/elogind or before the
+#  display driver is loaded; this script runs from /etc/local.d after
+#  display.start and starts greetd once DSI-1 is connected.)
+i=0
+while [ "$i" -lt 60 ]; do
+	for d in /sys/class/drm/card[0-9]*; do
+		[ -e "$d/device/uevent" ] || continue
+		if grep -q "DRIVER=msm" "$d/device/uevent" 2>/dev/null; then
+			name=$(basename "$d")
+			if [ "$(cat "/sys/class/drm/${name}-DSI-1/status" 2>/dev/null)" = "connected" ]; then
+				i=99
+				break
+			fi
+		fi
+	done
+	[ "$i" = 99 ] && break
+	sleep 1
+	i=$((i + 1))
+done
+rc-service greetd start >/dev/null 2>&1
