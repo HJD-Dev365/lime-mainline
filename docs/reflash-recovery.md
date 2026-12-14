@@ -1,4 +1,4 @@
-﻿# 重新刷机后恢复图形界面 / 触摸 / 背光（2026-12-14 实测）
+# 重新刷机后恢复图形界面 / 触摸 / 背光（2026-12-14 实测）
 
 如果 `userdata` 被清空、需要重新刷机，刷完 `lime-boot` + `lime-rootfs-v0.3-touch.img`
 之后只能得到**控制台 + 触摸**的基础系统（黑屏、无 Phosh）。按下面步骤可以恢复到
@@ -8,10 +8,14 @@
 
 ```bash
 fastboot erase dtbo
-fastboot flash boot  pmos-boot-wifi-mac.img          # 最新 boot（背光/蓝牙/WiFi MAC 修复）
+fastboot flash boot  pmos-boot-gpu-fix.img            # 最新 boot（背光/蓝牙/WiFi MAC/GPU OPP 修复）
 fastboot flash userdata lime-rootfs-v0.3-touch.img
 fastboot reboot
 ```
+
+> ⚠️ 不要用 12-08 的 `pmos-boot-wifi-mac.img` / `pmos-boot-bt-final.img` 等旧 boot：
+> 它们的 DTB 里还带着 GPU 超频改动（`opp-980000000` `opp-supported-hw=<0x7>`），
+> 会让 GPU 初始化失败、只能软件渲染（卡顿）。详见 [gpu-status.md](gpu-status.md)。
 
 首次启动后：
 - USB 网卡 `usb0`，主机 `172.16.42.2`、手机 `172.16.42.1`

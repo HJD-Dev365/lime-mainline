@@ -19,4 +19,11 @@ while [ "$i" -lt 60 ]; do
 	sleep 1
 	i=$((i + 1))
 done
+# Record the GPU init result for run-phosh.sh (dmesg is root-only).
+if dmesg 2>/dev/null | grep -q "gpu hw init failed"; then
+	echo failed > /run/gpu-status
+else
+	echo ok > /run/gpu-status
+fi
+chmod 644 /run/gpu-status
 rc-service greetd start >/dev/null 2>&1
