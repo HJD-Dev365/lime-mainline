@@ -1,0 +1,15 @@
+#!/bin/sh
+# Start the brightness floor guard (clamps brightness 0 -> 1, so the minimum
+# Phosh slider position does not turn the screen off).
+BL=/sys/class/backlight/backlight/brightness
+[ -e "$BL" ] || exit 0
+if [ -f /run/brightness-guard.pid ] && kill -0 "$(cat /run/brightness-guard.pid 2>/dev/null)" 2>/dev/null; then
+	exit 0
+fi
+if command -v start-stop-daemon >/dev/null 2>&1; then
+	start-stop-daemon --start --background --make-pidfile \
+		--pidfile /run/brightness-guard.pid \
+		--exec /usr/local/bin/brightness-guard.sh
+else
+	/usr/local/bin/brightness-guard.sh &
+fi

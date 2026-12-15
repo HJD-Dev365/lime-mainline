@@ -36,9 +36,11 @@ About (or the "关于本机" icon) shows full device information.
 | `etc/local.d/touch.start` | load the NT36672A touch driver after the panel |
 | `etc/local.d/cpuinfo.start` | bind-mount `/etc/cpuinfo.models` over `/proc/cpuinfo` for the About page |
 | `etc/local.d/time-sync.start` | set the clock from HTTP Date headers after boot (no RTC) so HTTPS/TLS works |
+| `etc/local.d/brightness-guard.start` | start the brightness floor guard (below) |
 | `etc/init.d/greetd` | greetd OpenRC service (does not block `local` boot scripts) |
 | `etc/phrog/greetd-config.toml` | autologin session: run `run-phosh.sh` as the user |
 | `usr/local/bin/run-phosh.sh` | wait for the msm DRM card, then start Phosh |
+| `usr/local/bin/brightness-guard.sh` | poll backlight brightness and clamp `0 → 1` so the minimum slider position does not turn the screen off |
 | `usr/local/bin/gcc-launcher.sh` | run gnome-control-center under Phosh (spoof desktop name) |
 | `usr/local/bin/nm-editor.sh` | launch nm-connection-editor |
 | `usr/local/bin/show-keyboard.sh` | force-show the on-screen keyboard (web content workaround) |

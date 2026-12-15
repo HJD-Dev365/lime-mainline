@@ -33,7 +33,7 @@ already work on real hardware.
 | **Battery indicator** | ✅ | `lime_batt.ko` reads the PMI632 ADC (`vbat_sns`, USB voltage/current) and exposes a standard `power_supply`; UPower/Phosh show percentage and charging state |
 | **About page** (Settings → About) | ✅ | device model, Snapdragon 662 ×8, memory, disk, GPU, kernel, OS — see [docs/ui-battery-about.md](docs/ui-battery-about.md) |
 | **Display brightness** | ✅ | TI **LM36923** LED driver on I2C1 (`0x36`, GPIO99 enable): `/sys/class/backlight/backlight` 0–255, works on hardware — see [patches/backlight-wip](patches/backlight-wip) |
-| Boot splash | 🟡 | plymouth `pmos-spin` animation runs; a white simpledrm phase (~15 s) precedes it |
+| Boot splash | 🟡 | early Plymouth animation works with a `DRM_MSM=y` (builtin) kernel (screen lights ~2 s), but that config breaks the initramfs USB gadget (UDC stays `not attached`, no USB net/SSH); default image keeps DRM=m late-load (no animation) — see [docs/boot-splash-attempts.md](docs/boot-splash-attempts.md) |
 | Audio | 🟡 | WCD9375 codec + SoundWire + machine card probe and DSP ASM commands work; DSP does not consume pcm data yet (see [patches/audio-wip](patches/audio-wip)) |
 | Camera | 🟡 | CAMSS pipeline probes (`/dev/media0`, video0-7); sensor drivers (S5KGM2 / OV8856) still missing |
 | Sensors / compass / modem | ❌ | magnetometer lives in Qualcomm SSC (no mainline driver); telephony not started |
@@ -157,8 +157,9 @@ the rootfs. The splash variant only adds `splash` to the kernel cmdline.
 - **WPA3-only Wi-Fi**: SAE handshake rejected by WCN3990 firmware; use WPA2
   networks/hotspots for now.
 - **Audio**: WCD9375 codec + SoundWire + SM6115 machine driver port.
-- **Boot splash**: remove the white simpledrm phase (disable simpledrm or start
-  the splash only after msm is up).
+- **Boot splash**: early Plymouth animation needs `DRM_MSM=y` builtin; that config
+  currently breaks the initramfs USB gadget (UDC `not attached`), so it is not in
+  the default image yet — see [docs/boot-splash-attempts.md](docs/boot-splash-attempts.md).
 - **Camera / sensors / modem / telephony**: not started.
 - Upstreaming the Novatek driver and the battery module.
 
