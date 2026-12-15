@@ -110,3 +110,26 @@ rootfs 还需要配套模块（`ath10k_core.ko`/`ath10k_snoc.ko` 带 DT MAC 支�
 | Phosh 崩溃、dbus 符号错误 | dbus 与 dbus-libs 版本不一致 | `apk upgrade dbus dbus-libs` |
 | 开机后无 Phosh、手动 `rc-service greetd start` 正常 | greetd 早于 dbus/DRM | `need dbus` + `zz-phosh.start` |
 | 触摸无反应 | novatek 模块/固件未加载 | `dmesg | grep novatek`，等待 ~80 s 或重启 |
+
+## Windows 下 fastboot 认不到手机（Zadig + DeviceInterfaceGUIDs）
+
+如果 `fastboot devices` 为空、设备管理器里 `Android`（`VID_18D1&PID_D00D`）带感叹号：
+
+1. **WinUSB 绑定**：用 [Zadig](https://zadig.akeo.ie) 给 `Android`（USB ID 18D1:D00D）
+   装 **WinUSB** 驱动（Options → List All Devices 可列出其它设备）。装完设备状态变 OK，
+   但 `fastboot devices` 仍可能为空。
+2. **补接口 GUID**：fastboot.exe 是按硬编码接口 GUID 枚举设备的，Zadig 不会写这个。
+   管理员权限在注册表
+   `HKLM\SYSTEM\CurrentControlSet\Enum\USB\VID_18D1&PID_D00D\<序列号>\Device Parameters`
+   下加一个 **REG_MULTI_SZ** 值 `DeviceInterfaceGUIDs`，内容
+   `{F72FE0D4-CBCB-407D-8814-9ED673D0DD6B}`（已有其它 GUID 可保留，追加）。
+   然后 `pnputil /restart-device "USB\VID_18D1&PID_D00D\<序列号>"` 或拔插 USB。
+3. 之后 `fastboot devices` 应显示 `<序列号> fastboot`。
+4. `fastboot flash boot pmos-boot-*.img` 会先报一句
+   `Fetching super ... remote: 'unknown command'` 的错（设备没有 super 分区）——
+   **可忽略**，看到 `Sending 'boot' OKAY` / `Writing 'boot' OKAY` 即成功。
+
+⚠️ 在 Windows 上装 **Google USB Driver（android_winusb.inf）**要小心：它不含 PID_D00D，
+   却会匹配 18D1:D001 的 pmOS 复合设备 → 变成 “Android Composite ADB Interface”，
+   **NCM 网卡（UsbNcm Host Device）消失、SSH 断**。卸载该驱动包后恢复
+   （`pnputil /delete-driver oemX.inf /uninstall /force`，编号以 `pnputil /enum-drivers` 实际为准）。
