@@ -37,6 +37,7 @@ About (or the "关于本机" icon) shows full device information.
 | `etc/local.d/cpuinfo.start` | bind-mount `/etc/cpuinfo.models` over `/proc/cpuinfo` for the About page |
 | `etc/local.d/time-sync.start` | set the clock from HTTP Date headers after boot (no RTC) so HTTPS/TLS works |
 | `etc/local.d/brightness-guard.start` | start the brightness floor guard (below) |
+| `etc/elogind/logind.conf` | elogind only reads `/etc/elogind/logind.conf`; without it the default `HandlePowerKey=poweroff` makes a short power press during boot power the phone off (looks like a boot loop) → set `HandlePowerKey=ignore` |
 | `etc/init.d/greetd` | greetd OpenRC service (does not block `local` boot scripts) |
 | `etc/phrog/greetd-config.toml` | autologin session: run `run-phosh.sh` as the user |
 | `usr/local/bin/run-phosh.sh` | wait for the msm DRM card, then start Phosh |
