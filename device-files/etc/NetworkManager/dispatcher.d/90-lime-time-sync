@@ -1,0 +1,14 @@
+#!/bin/sh
+# NetworkManager dispatcher: the phone has no working RTC, so after boot the
+# clock is 1970 until something syncs it.  Try again whenever a connection
+# comes up (the local.d script only retries for ~10 min after boot).
+# (2026-12-28)
+
+case "$2" in
+	up|dhcp4-change|dhcp6-change|connectivity-change) ;;
+	*) exit 0 ;;
+esac
+
+[ "$(date +%Y)" -ge 2024 ] && exit 0
+/usr/local/bin/lime-time-sync.sh >/dev/null 2>&1 &
+exit 0

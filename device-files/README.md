@@ -35,7 +35,9 @@ About (or the "关于本机" icon) shows full device information.
 | `etc/local.d/display.start` | load panel+msm late (avoids DSI command DMA timeout), keep panel awake |
 | `etc/local.d/touch.start` | load the NT36672A touch driver after the panel |
 | `etc/local.d/cpuinfo.start` | bind-mount `/etc/cpuinfo.models` over `/proc/cpuinfo` for the About page |
-| `etc/local.d/time-sync.start` | set the clock from HTTP Date headers after boot (no RTC) so HTTPS/TLS works |
+| `etc/local.d/time-sync.start` | set the clock from HTTP Date headers after boot (no RTC) so HTTPS/TLS works; retries in the background for ~10 min because the `local` service runs before WiFi connects |
+| `usr/local/bin/lime-time-sync.sh` | one-shot clock sync (HTTP Date headers, then one-shot NTP) used by time-sync.start and the NM dispatcher |
+| `etc/NetworkManager/dispatcher.d/90-lime-time-sync` | on connection up / dhcp change, sync the clock again if it is still 1970 |
 | `etc/local.d/brightness-guard.start` | start the brightness floor guard (below) |
 | `etc/elogind/logind.conf` | elogind only reads `/etc/elogind/logind.conf`; without it the default `HandlePowerKey=poweroff` makes a short power press during boot power the phone off (looks like a boot loop) → set `HandlePowerKey=ignore` |
 | `etc/init.d/greetd` | greetd OpenRC service (does not block `local` boot scripts) |
